@@ -40,10 +40,10 @@
   #zoneAB { grid-area: ab; }
 
   /* D-pad: un solo elemento sensibile, così il pollice può scivolare tra le direzioni */
-  #dpad { position: relative; width: min(43vw, 27vh, 190px); aspect-ratio: 1; touch-action: none; cursor: pointer; }
+  #dpad { filter: drop-shadow(0 5px 0 var(--shell-lo)); position: relative; width: min(43vw, 27vh, 190px); aspect-ratio: 1; touch-action: none; cursor: pointer; }
   #dpad i { position: absolute; background: var(--cream); }
-  #dpad .v { left: 33.5%; width: 33%; top: 0; bottom: 0; border-radius: 12px; box-shadow: 0 5px 0 var(--shell-lo); }
-  #dpad .h { top: 33.5%; height: 33%; left: 0; right: 0; border-radius: 12px; box-shadow: 0 5px 0 var(--shell-lo); }
+  #dpad .v { left: 33.5%; width: 33%; top: 0; bottom: 0; border-radius: 12px; }
+  #dpad .h { top: 33.5%; height: 33%; left: 0; right: 0; border-radius: 12px; }
   #dpad .c { left: 33.5%; top: 33.5%; width: 33%; height: 33%; }
   #dpad b { position: absolute; width: 0; height: 0; border: 9px solid transparent; }
   #dpad b.up    { left: calc(50% - 9px); top: 6%;    border-bottom-color: #9a8f74; border-top-width: 0; }
@@ -64,10 +64,10 @@
   #btnB { left: 0; bottom: 10%; background: var(--ochre); color: var(--ink); box-shadow: 0 6px 0 #97691a; }
   .round.on { transform: translateY(4px); box-shadow: 0 2px 0 #0006 !important; }
 
-  #bar { grid-area: bar; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0 12px 14px; }
+  #bar { grid-area: bar; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 0 12px 14px; }
   #bar button {
-    font: 700 14px/1 var(--font); color: var(--cream); background: var(--shell-hi); border: 0; border-radius: 10px;
-    min-height: 44px; padding: 0 14px; box-shadow: 0 4px 0 var(--shell-lo); cursor: pointer; touch-action: manipulation;
+    font: 700 13px/1 var(--font); color: var(--cream); background: var(--shell-hi); border: 0; border-radius: 10px;
+    min-height: 44px; padding: 0 11px; box-shadow: 0 4px 0 var(--shell-lo); cursor: pointer; touch-action: manipulation;
   }
 
   /* Menu */
@@ -98,6 +98,16 @@
   .look .mbtn { width: 48px; margin: 0; text-align: center; flex: none; }
   .look canvas { flex: 1; min-width: 0; height: 76px; object-fit: contain; image-rendering: pixelated; background: #9ccf7c; border: 2px solid var(--ink); border-radius: 8px; }
   #panel h3 { font-size: 15px; margin: 14px 0 4px; }
+  @media (max-width: 380px) { #bar button { font-size: 12px; padding: 0 8px; } #bar { gap: 5px; padding: 0 6px 12px; } }
+  .rows { list-style: none; }
+  #panel .rows { max-height: none; padding: 0; }
+  #panel .rows li:not(.row) { padding: 8px 0; color: #5d553e; }
+  .row { display: flex; align-items: center; gap: 7px; padding: 5px 0; border-bottom: 1px solid #d9c89c; line-height: 1.25; }
+  .row div { flex: 1; min-width: 0; font-size: 14px; }
+  .row small { display: block; font-size: 12px; color: #5d553e; }
+  .row .ico { width: 32px; height: 32px; image-rendering: pixelated; flex: none; }
+  .row button { min-height: 44px; min-width: 44px; padding: 0 9px; font: 700 13px/1 var(--font); color: var(--ink); background: #eadbb2; border: 2px solid var(--ink); border-radius: 8px; cursor: pointer; flex: none; }
+  .row button:disabled { opacity: 0.4; }
   #menu.top { align-items: flex-start; }
   #panel #chatList { height: min(38vh, 300px); max-height: none; padding: 6px 10px; background: #fffaf0; border: 2px solid var(--ink); border-radius: 8px; line-height: 1.4; -webkit-user-select: text; user-select: text; }
   #chatList li { padding: 5px 0; overflow-wrap: anywhere; }
@@ -147,7 +157,7 @@
       <button class="round" id="btnA" type="button" aria-label="Tasto A: parla o conferma">A</button>
     </div>
   </div>
-  <div id="bar"><button id="btnMap" type="button">Mappa</button><button id="btnChat" type="button" hidden>Chat</button><button id="btnMenu" type="button">Menu / Salva</button></div>
+  <div id="bar"><button id="btnMap" type="button">Mappa</button><button id="btnChat" type="button" hidden>Chat</button><button id="btnBag" type="button">Zaino</button><button id="btnMenu" type="button">Menu / Salva</button></div>
 
   <div id="menu" hidden>
     <div id="panel" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
@@ -158,7 +168,7 @@
           <dt>Luogo</dt><dd id="stPlace"></dd>
           <dt>Tempo di gioco</dt><dd id="stTime"></dd>
           <dt>Passi</dt><dd id="stSteps"></dd>
-          <dt>Selvatici incontrati</dt><dd id="stEnc"></dd>
+          <dt>Soldi</dt><dd id="stEnc"></dd>
           <dt>Persone conosciute</dt><dd id="stMet"></dd>
           <dt>Ultimo salvataggio</dt><dd id="stSaved"></dd>
           <dt>Dove</dt><dd id="stWhere"></dd>
@@ -222,6 +232,44 @@
         <button class="mbtn" type="button" data-act="mapBack" id="chatBack">Chiudi chat</button>
       </div>
 
+      <div data-view="bag" hidden>
+        <p id="bagInfo"></p>
+        <ul id="bagList" class="rows"></ul>
+        <button class="mbtn" type="button" data-act="trades" id="btnTrades" hidden></button>
+        <button class="mbtn main" type="button" data-act="mapBack">Chiudi zaino</button>
+      </div>
+      <div data-view="shop" hidden>
+        <p id="shopInfo"></p>
+        <h3>Compra</h3><ul id="shopBuy" class="rows"></ul>
+        <div id="shopSellBox"><h3>Vendi</h3><ul id="shopSell" class="rows"></ul></div>
+        <button class="mbtn main" type="button" data-act="mapBack">Esci dal negozio</button>
+      </div>
+      <div data-view="chest" hidden>
+        <p id="chestInfo"></p>
+        <h3>Nella cesta</h3><ul id="chestList" class="rows"></ul>
+        <h3>Nel tuo zaino</h3><ul id="chestBag" class="rows"></ul>
+        <button class="mbtn main" type="button" data-act="mapBack">Chiudi cesta</button>
+      </div>
+      <div data-view="train" hidden>
+        <p id="trainInfo"></p>
+        <ul id="trainList" class="rows"></ul>
+        <button class="mbtn main" type="button" data-act="mapBack">Resto qui</button>
+      </div>
+      <div data-view="trades" hidden>
+        <button class="mbtn main" type="button" data-act="newOffer">Proponi uno scambio</button>
+        <h3>Proposte per te</h3><ul id="trIn" class="rows"></ul>
+        <div id="trOutBox"><h3>Le tue proposte in attesa</h3><ul id="trOut" class="rows"></ul></div>
+        <button class="mbtn" type="button" data-act="bag">Torna allo zaino</button>
+      </div>
+      <div data-view="offer" hidden>
+        <label for="trTo">A chi</label><select id="trTo"></select>
+        <h3>Cosa dai</h3><ul id="trGive" class="rows"></ul>
+        <label for="trWant">Cosa vuoi in cambio</label><select id="trWant"></select>
+        <div id="trQtyBox"><label for="trQty">Quanti</label><input id="trQty" type="number" inputmode="numeric" min="1" max="999" value="1"></div>
+        <button class="mbtn main" type="button" data-act="sendOffer">Invia proposta</button>
+        <button class="mbtn" type="button" data-act="trades">Indietro</button>
+      </div>
+
       <div data-view="map" hidden>
         <canvas id="worldMap" width="220" height="190" role="img" aria-label="Terno d'Isola, Presezzo, Ghiaie, Bonate Sotto, Verdello, Treviglio e Caravaggio, collegati in quest'ordine"></canvas>
         <canvas id="townMap" width="660" height="500" role="img" aria-label="Paese visto dall'alto" hidden></canvas>
@@ -260,7 +308,7 @@
 <script>
 "use strict";
 /* =====================================================================
-   BERGAMO RPG - FASE 3: salvataggio online e mondo condiviso
+   BERGAMO RPG - FASE 4: vita, zaino, negozi, base, treno, giorno e notte
    Indice dei moduli:
      1. Costanti e utilità
      2. Font a pixel
@@ -285,8 +333,10 @@ let MAP_W = 54, MAP_H = 41;   // dimensioni della mappa attuale, in caselle
 const WALK_TIME = 0.25;       // secondi per casella camminando
 const RUN_TIME = 0.14;        // secondi per casella correndo (B premuto)
 const TURN_TIME = 0.09;       // tocco breve = girati senza muoverti
+const ENCOUNTERS = false;     // incontri nell'erba alta: spenti per ora
 const ENCOUNTER_RATE = 0.13;  // probabilità per passo nell'erba alta
 const ENCOUNTER_GRACE = 5;    // passi minimi tra due incontri
+const HP_MAX = 10;             // vita massima: 10 mezzi cuori = 5 cuori
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPPOSITE = { up: "down", down: "up", left: "right", right: "left" };
 const REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -327,7 +377,7 @@ const FONT_SRC = {
   ".":"0060600000","/":"2010080402","0":"3E5149453E","1":"00427F4000","2":"4261514946","3":"2141454B31",
   "4":"1814127F10","5":"2745454539","6":"3C4A494930","7":"0171090503","8":"3649494936","9":"064949291E",
   ":":"0036360000",";":"0056360000","=":"1414141414","?":"0201510906","<":"0814224100",">":"0041221408",
-  A:"7E1111117E",B:"7F49494936",C:"3E41414122",D:"7F4141221C",E:"7F49494941",F:"7F09090901",G:"3E4149497A",
+  "\u20ac":"143E555541",A:"7E1111117E",B:"7F49494936",C:"3E41414122",D:"7F4141221C",E:"7F49494941",F:"7F09090901",G:"3E4149497A",
   H:"7F0808087F",I:"00417F4100",J:"2040413F01",K:"7F08142241",L:"7F40404040",M:"7F020C027F",N:"7F0408107F",
   O:"3E4141413E",P:"7F09090906",Q:"3E4151215E",R:"7F09192946",S:"4649494931",T:"01017F0101",U:"3F4040403F",
   V:"1F2040201F",W:"3F4038403F",X:"6314081463",Y:"0708700807",Z:"6151494543",
@@ -385,6 +435,7 @@ let ground, solid, tall;       // terreno, caselle bloccate, erba alta
 let objects;                   // tutto ciò che ha altezza, ordinato per profondità
 let talkTiles;                 // casella -> testo che si legge con A
 let warps;                     // casella -> passaggio verso un'altra mappa
+let actions;                   // casella -> azione con A (negozio, letto, cesta, treno, fontana)
 let counters;                  // banconi: ci si parla attraverso
 const SPAWN = { map: "verdello", x: 34, y: 24, dir: "down" };
 
@@ -421,6 +472,8 @@ function addTree(x, y, kind = 0) {
 
 const SPR = {};
 
+const SIGN_SHOPS = { BAR: "bar", PANE: "pane", GELATI: "gelati", PIZZA: "pizza" };
+const FOUNTAIN = ["drink", "L'acqua della fontana è freschissima."];
 function buildVerdello() {
   /* --- strade e pavimentazioni --- */
   fillGround(G.RAIL, 1, 0, 3, MAP_H);          // tre binari
@@ -467,7 +520,7 @@ function buildVerdello() {
 
   /* --- case --- */
   const houses = [
-    [27, 14, 4, "#e2b45c", "#3f7350", ""], [27, 8, 4, "#d98b62", "#3d5f7d", ""],
+    [27, 14, 4, "#86b592", "#8a3a2a", "BASE"], [27, 8, 4, "#d98b62", "#3d5f7d", ""],
     [42, 14, 3, "#e9d9b0", "#8a3a2a", "BAR"],
     [20, 14, 4, "#e7cf9a", "#3f7350", ""], [20, 20, 4, "#cf7f5c", "#4b6a52", ""], [20, 6, 4, "#dcc07c", "#7a4a35", ""],
     [48, 8, 4, "#d9a45a", "#3f7350", ""], [48, 14, 4, "#ead9b4", "#3d5f7d", ""], [48, 20, 4, "#d88e6c", "#3f7350", "PANE"],
@@ -482,17 +535,17 @@ function buildVerdello() {
   houses.forEach(([x, y, w, wall, shutter, sign], i) => {
     addBuilding(x, y, w, 4, (g, W, H) => paintHouse(g, W, H, wall, shutter, sign, i));
     const dx = x + Math.floor((w - 1) / 2) + (w === 3 ? 0 : i % 2);
-    setTalk(dx, y + 3, ...(sign === "BAR" ? ["Il bar è chiuso. \"Torno subito\", dice il cartello. È lì da martedì."]
-      : sign === "PANE" ? ["Il panificio apre alle 5 del mattino. Adesso il pane è già finito."] : doorLines[i % 4]));
+    if (sign === "BASE") { solid[idx(dx, y + 3)] = 0; warps.set(idx(dx, y + 3), { map: "base", x: 8, y: 10, dir: "up" }); return; }
+    if (SIGN_SHOPS[sign]) actions.set(idx(dx, y + 3), ["shop", SIGN_SHOPS[sign]]); else setTalk(dx, y + 3, ...doorLines[i % 4]);
   });
 
   /* --- arredi della piazza --- */
   setSolid(35, 21, 2, 2);
   addObject(null, 35 * T, 21 * T, 23 * T, { draw: drawFountain });
-  setTalk(35, 21, "L'acqua della fontana è freschissima.");
-  setTalk(36, 21, "L'acqua della fontana è freschissima.");
-  setTalk(35, 22, "L'acqua della fontana è freschissima.");
-  setTalk(36, 22, "L'acqua della fontana è freschissima.");
+  actions.set(idx(35, 21), FOUNTAIN);
+  actions.set(idx(36, 21), FOUNTAIN);
+  actions.set(idx(35, 22), FOUNTAIN);
+  actions.set(idx(36, 22), FOUNTAIN);
   for (const [x, y] of [[29, 19], [42, 19], [29, 24], [42, 24]]) addProp(x, y, SPR.lamp);
   for (const [x, y] of [[31, 24], [39, 25]]) addProp(x, y, SPR.bench, 2);
   for (const [x, y] of [[33, 18], [38, 18], [28, 22], [43, 22]]) addProp(x, y, SPR.planter);
@@ -508,13 +561,13 @@ function buildVerdello() {
   /* --- cartelli --- */
   const sign = (x, y, ...t) => { addProp(x, y, SPR.sign); setTalk(x, y, ...t); };
   sign(34, 19, "PIAZZA MONSIGNOR GRASSI", "Verdello, provincia di Bergamo.");
-  sign(17, 25, "ATTENZIONE: erba alta!", "I selvatici saltano fuori quando meno te lo aspetti.");
+  sign(17, 25, "CAMPI APERTI A TUTTI", "Nell'erba alta si trovano funghi, more e legna.");
   sign(15, 24, "STAZIONE DI VERDELLO-DALMINE", "Linea Treviglio-Bergamo.");
   sign(31, 32, "MUNICIPIO E PARCO", "Vietato calpestare le aiuole. E i consiglieri.");
 
   setTalk(35, 17, "Chiesa dei Santi Pietro e Paolo.", "Il portone è chiuso: la messa è finita.");
   setTalk(36, 17, "Chiesa dei Santi Pietro e Paolo.", "Il portone è chiuso: la messa è finita.");
-  for (const x of [8, 10, 12]) setTalk(x, 24, "La biglietteria è chiusa.", "\"Il treno per Bergamo viaggia con ritardo.\" Tutto normale.");
+  for (const x of [8, 10, 12]) actions.set(idx(x, 24), ["train"]);
   setTalk(35, 32, "Il municipio riceve solo su appuntamento.");
   setTalk(40, 32, "La vecchia torre del parco. La porta è sprangata.");
   setTalk(41, 32, "La vecchia torre del parco. La porta è sprangata.");
@@ -525,6 +578,7 @@ function buildVerdello() {
   for (const x of [45, 46]) { addProp(x, 2, SPR.barrier); setTalk(x, 2, "Strada chiusa per lavori.", "Di qua si va verso Bergamo."); }
   for (const y of [26, 27]) { addProp(52, y, SPR.barrier); setTalk(52, y, "Strada chiusa per lavori.", "Di qua si va verso Urgnano."); }
 
+  addSign(30, 18, "LA BASE", "Letti, ceste e acqua fresca per te e i tuoi amici.");
   addSign(27, 3, "Nord: Bonate Sotto, oltre il Brembo.");
   addSign(24, 38, "Sud: Treviglio e Caravaggio.");
   addExit(25, 0, true, "bonate", 42, 22, "left");
@@ -584,7 +638,8 @@ function addField(x0, y0, w, h) {
 function addHouse(x, y, w = 4, h = 4, sign = "", lines = null) {
   const seed = Math.floor(noise(x, y, 11) * 1000);
   addBuilding(x, y, w, h, (g, W, H) => paintHouse(g, W, H, WALLS[seed % 8], SHUTTERS[seed % 5], sign, seed));
-  setTalk(x + (w === 3 ? 1 : 1 + seed % 2), y + h - 1, ...(lines || DOOR_LINES[seed % 6]));
+  const door = x + (w === 3 ? 1 : 1 + seed % 2);
+  if (SIGN_SHOPS[sign]) actions.set(idx(door, y + h - 1), ["shop", SIGN_SHOPS[sign]]); else setTalk(door, y + h - 1, ...(lines || DOOR_LINES[seed % 6]));
   for (let i = x; i < x + w; i++) if (ground[idx(i, y + h)] === G.GRASS) ground[idx(i, y + h)] = G.PATH;
 }
 function addChurch(x, y, pal, ...lines) {
@@ -624,14 +679,14 @@ function buildTerno() {
   fillGround(G.PIAZZA, 22, 14, 14, 6);
   solidWater();
   addBuilding(7, 14, 7, 5, (g, W, H) => paintStation(g, W, H, "TERNO D'ISOLA"));
-  for (const x of [8, 10, 12]) setTalk(x, 18, "Stazione di Terno d'Isola.", "Il prossimo treno arriva \"tra poco\". Lo dice da stamattina.");
+  for (const x of [8, 10, 12]) actions.set(idx(x, 18), ["train"]);
   addChurch(24, 5, PAL.chiara, "Chiesa di San Vittore Martire.", "Dentro c'è silenzio. Fuori c'è Mazo.");
   addBuilding(32, 5, 2, 9, (g, W, H) => paintBellTower(g, W, H, "#cfc6b4", "#8a6a58"), 32);
   addHouse(15, 9); addHouse(16, 14, 4, 4, "BAR", ["Il bar è pieno. Si gioca a briscola e nessuno vuole essere disturbato."]);
   addHouse(23, 24); addHouse(28, 24); addHouse(33, 24); addHouse(23, 29); addHouse(29, 29);
   fillGround(G.PATH, 22, 28, 15, 1); fillGround(G.PATH, 22, 33, 11, 1);
   addSign(23, 15, "TERNO D'ISOLA", "Piazza della chiesa. Est: Presezzo.");
-  addSign(17, 23, "I campi qui sotto sono pieni d'erba alta. E di selvatici.");
+  addSign(17, 23, "Nell'erba alta qui sotto si trova sempre qualcosa da raccogliere.");
   addBarrier([[19, 34], [20, 34]], "Chignolo d'Isola");
   addProp(26, 19, SPR.bench, 2); addProp(33, 15, SPR.planter); addProp(22, 17, SPR.planter);
   addLamps([[23, 18], [34, 18], [15, 19], [21, 24]]);
@@ -711,7 +766,7 @@ function buildTreviglio() {
   fillGround(G.PIAZZA, 23, 15, 18, 7); fillGround(G.ROAD, 6, 22, 38, 2); fillGround(G.PAVE, 41, 21, 3, 1);
   solidWater();
   addBuilding(8, 16, 7, 5, (g, W, H) => paintStation(g, W, H, "TREVIGLIO"));
-  for (const x of [9, 11, 13]) setTalk(x, 20, "Stazione di Treviglio.", "Da qui si va ovunque. Se il treno parte.");
+  for (const x of [9, 11, 13]) actions.set(idx(x, 20), ["train"]);
   addChurch(26, 6, PAL.cotto, "Basilica di San Martino e Santa Maria Assunta.", "Dentro c'è il famoso polittico di Zenale e Butinone.");
   addBuilding(34, 6, 2, 9, paintSpireTower, 48);
   setTalk(34, 14, "La Torre Civica: 60 metri.", "Non c'è l'ascensore. Hai già il fiatone."); setTalk(35, 14, "La Torre Civica: 60 metri.", "Non c'è l'ascensore. Hai già il fiatone.");
@@ -721,7 +776,7 @@ function buildTreviglio() {
   addHouse(7, 26, 5, 5); addHouse(13, 26, 5, 5);
   fillGround(G.PATH, 23, 32, 19, 1); fillGround(G.PATH, 7, 31, 12, 1);
   setSolid(31, 18, 2, 2); addObject(null, 31 * T, 18 * T, 20 * T, { draw: drawFountain });
-  for (const [x, y] of [[31, 18], [32, 18], [31, 19], [32, 19]]) setTalk(x, y, "Una moneta sul fondo. Qualcuno ha espresso un desiderio.");
+  for (const [x, y] of [[31, 18], [32, 18], [31, 19], [32, 19]]) actions.set(idx(x, y), FOUNTAIN);
   addSign(24, 16, "PIAZZA LUCIANO MANARA", "Treviglio. Nord: Verdello. Sud: Caravaggio.");
   addBarrier([[44, 22], [44, 23]], "Romano di Lombardia");
   addProp(27, 20, SPR.bench, 2); addProp(35, 20, SPR.bench, 2); addProp(23, 19, SPR.planter); addProp(40, 17, SPR.planter);
@@ -774,7 +829,8 @@ function buildFourKings() {
    Per aggiungere un paese: una funzione build, una voce qui e le uscite che lo collegano. */
 const MAPS = {
   verdello:   { name: "Verdello", w: 54, h: 41, build: buildVerdello, piazza: [28, 18], crosswalk: [29, 32, 26], trainX: 2, zone: verdelloZone,
-                npcs: [["rosina", 32, 21, "down"], ["gino", 40, 22, "left"], ["mafi", 30, 22, "right"], ["rava", 41, 20, "down"], ["duzio", 38, 34, "left"]] },
+                npcs: [["rosina", 32, 21, "down"], ["gino", 40, 22, "left"], ["mafi", 30, 22, "right"], ["rava", 41, 20, "down"], ["duzio", 38, 34, "left"], ["simba", 34, 22, "left", 1]] },
+  base:       { name: "Base", w: 18, h: 12, build: buildBase, indoor: true, npcs: [] },
   terno:      { name: "Terno d'Isola", w: 40, h: 36, build: buildTerno, piazza: [22, 14], crosswalk: [28, 30, 20], trainX: 2, npcs: [["mazo", 25, 17, "right"], ["dossi", 30, 16, "down"]] },
   presezzo:   { name: "Presezzo", w: 40, h: 38, build: buildPresezzo, piazza: [24, 33], crosswalk: [11, 13, 20], npcs: [] },
   ghiaie:     { name: "Ghiaie", w: 40, h: 36, build: buildGhiaie, npcs: [["cata", 26, 19, "down"]] },
@@ -788,13 +844,13 @@ const mapCache = {};
 let currentMap = null;
 function applyMap(d) {
   currentMap = d; MAP_W = d.def.w; MAP_H = d.def.h;
-  ({ ground, solid, tall, objects, talkTiles, warps, counters, groundCanvas } = d);
+  ({ ground, solid, tall, objects, talkTiles, warps, counters, actions, groundCanvas } = d);
 }
 function getMap(id) {
   if (mapCache[id]) return mapCache[id];
   const prev = currentMap, def = MAPS[id], n = def.w * def.h;
   applyMap({ id, def, ground: new Uint8Array(n), solid: new Uint8Array(n), tall: new Uint8Array(n), objects: [],
-    talkTiles: new Map(), warps: new Map(), counters: new Set(), groundCanvas: null });
+    talkTiles: new Map(), warps: new Map(), counters: new Set(), actions: new Map(), groundCanvas: null });
   const d = currentMap;
   def.build(); objects.sort((a, b) => a.base - b.base);
   paintGround(def); d.groundCanvas = groundCanvas;
@@ -1280,6 +1336,9 @@ function buildProps() {
     R(g, INK, 0, 0, 16, 27); R(g, "#8a5830", 1, 1, 14, 25); R(g, "#c48a52", 1, 1, 14, 2);
     for (let j = 0; j < 3; j++) { R(g, "#4e2f18", 1, 4 + j * 8, 14, 6); for (let i = 0; i < 4; i++) R(g, cs[(i + j + k) % 3], 2 + i * 3 + (i > 1 ? 1 : 0), 5 + j * 8 - (i + j) % 2, 2, 5 + (i + j) % 2); R(g, "#c48a52", 1, 10 + j * 8, 14, 1); }
   }));
+  const chest = (body, dark, light) => make(16, 17, g => { R(g, INK, 0, 1, 16, 16); R(g, body, 1, 2, 14, 14); R(g, light, 1, 2, 14, 2); R(g, dark, 1, 8, 14, 1); R(g, INK, 1, 7, 14, 1); for (const x of [2, 12]) R(g, dark, x, 2, 2, 14); R(g, "#f4c542", 7, 6, 2, 4); });
+  SPR.chest = chest("#a26b3b", "#6b4226", "#c48a52"); SPR.chestMine = chest("#3f7f9a", "#28566b", "#6fb2c9");
+  SPR.sink = make(16, 24, g => { R(g, INK, 0, 7, 16, 17); R(g, "#e6ebee", 1, 8, 14, 6); R(g, "#8cc6e6", 3, 9, 10, 4); R(g, "#c9ced6", 1, 15, 14, 8); R(g, INK, 7, 1, 2, 8); R(g, INK, 7, 1, 5, 2); });
   SPR.barrier = make(16, 18, g => {
     R(g, "#44474d", 2, 4, 2, 13); R(g, "#44474d", 12, 4, 2, 13);
     for (const y of [3, 10]) { R(g, "#fff", 0, y, 16, 5); for (let i = 0; i < 16; i += 8) R(g, "#d8402f", i, y, 4, 5); }
@@ -1356,13 +1415,14 @@ Object.assign(LOOKS, {
   gio:     mk("#c2482a", "#ee7a4c", "#f4cda8", "#37b5a5", "#24867a", "#c03a78", "#f7d05a", [["messy", "#c2482a"], ["glasses"]]),
   gamba:   mk("#6b4a34", "#8e6a4e", "#f2c8a2", "#8fae5a", "#6a8640", "#7a5a40", "#f6ecd2", [["mushroom"]])
 });
+Object.assign(LOOKS, { fenomeno: mk("#2f8fd0", "#8fd0f5", "#f2c49b", "#f2c230", "#c4951a", "#33405c", "#ffffff") });   // casco azzurro
 const PEOPLE = {
   rosina: { name: "Nonna Rosina" }, gino: { name: "Gino" },
   mazo: { name: "Mazo",
     first: ["Oh, eccoti! Io sono Mazo.", "Terno d'Isola la giri in cinque minuti, ma per conoscerla ci vuole una vita.", "Se cerchi Dossi è qui in piazza. Come sempre."],
-    again: ["Hai già fatto un salto a Presezzo? È a due passi, verso est.", "Il treno passa, io resto. È il mio motto.", "Nei campi sotto la strada si muove qualcosa. Io non ci vado, ti guardo da qui."] },
+    again: ["Hai già fatto un salto a Presezzo? È a due passi, verso est.", "Il treno passa, io resto. È il mio motto.", "Ho finito l'acqua. Col treno arrivi alla fontana di Verdello in un attimo."] },
   dossi: { name: "Dossi",
-    first: ["Dossi, piacere. Mazo ti ha già parlato di me? Non credere a tutto.", "Sto contando i selvatici che passano. Per ora sono a zero, ma ho appena iniziato."],
+    first: ["Dossi, piacere. Mazo ti ha già parlato di me? Non credere a tutto.", "Sto contando i treni in ritardo. Ho finito i numeri."],
     again: ["A che numero ero? Ecco, mi hai fatto perdere il conto.", "Il campanile di Terno si vede da lontano. Se ti perdi, cerca quello."] },
   cata: { name: "Cata",
     first: ["Ciao! Qui sei alle Ghiaie. Io sono Cata.", "Senti l'acqua? È il Brembo, giusto dietro gli alberi.", "Ho trovato un sasso perfetto per rimbalzare. Non lo lancio, lo tengo."],
@@ -1377,11 +1437,11 @@ const PEOPLE = {
     first: ["Uè, Rava! Cioè, sono io Rava. Tu chi sei?", "Stavo per offrirti un caffè, ma il bar è chiuso da martedì."],
     again: ["Pota, ancora chiuso. Io comunque aspetto.", "Se vai al parco saluta Duzio. E digli che mi deve un caffè."] },
   duzio: { name: "Duzio",
-    first: ["Sssh! Sono Duzio. C'era un selvatico dietro la statua.", "O forse era la statua. Con questa luce non si capisce."],
+    first: ["Sssh! Sono Duzio. Mi nascondo da Simba, vuole sempre giocare.", "È il cane nero che gira per Verdello. Se lo vedi, non sai dove sono."],
     again: ["Rava dice che gli devo un caffè? Era lui che lo doveva a me!", "Il parco è il posto migliore di Verdello. Non dirlo a nessuno."] },
   bangla: { name: "Il bangla",
     first: ["Benvenuto al FOUR KINGS! Entra, entra.", "Quando gli altri chiudono, noi siamo aperti. È tutto qui il segreto.", "I quattro re al muro? Lunga storia. Un giorno te la racconto."],
-    again: ["Presto metterò in vendita roba utile contro i selvatici. Ripassa!", "Gio e Gamba di fungo girano tra gli scaffali da un'ora. Non hanno ancora comprato niente.", "Conosco tutti in paese. E tutti conoscono me."] },
+    again: ["Compro quello che trovi in giro: funghi, legna, anche i vuoti.", "Gio e Gamba di fungo girano tra gli scaffali da un'ora. Non hanno ancora comprato niente.", "Conosco tutti in paese. E tutti conoscono me."] },
   gio: { name: "Gio Pazzo", quick: true,
     first: ["AH! Mi hai spaventato! Sono Gio. Gio Pazzo!", "Sto facendo il giro del negozio al contrario. Per vedere se cambia qualcosa.", "Cambia tutto!"],
     again: ["Quarantadue giri! Il bangla dice che consumo il pavimento.", "Ho comprato una pila per la torcia. Ora mi serve una torcia."] },
@@ -1394,9 +1454,15 @@ const PEOPLE = {
   stefano: { name: "Stefàno", roams: true,
     first: ["Stefàno. Con l'accento sulla A, mi raccomando.", "Non sto mai fermo in un paese solo. Oggi qui, domani chissà."],
     again: ["Ancora tu! O mi segui, o ti seguo io.", "Hai detto Stèfano? No? Mi era sembrato."] },
-  villa: { name: "Marco Villa Pancio", roams: true,
-    first: ["Marco Villa Pancio, nome completo. Gli amici scelgono il pezzo che preferiscono.", "Sto provando a girare tutti i paesi in un giorno. Sono al secondo. Da ieri."],
-    again: ["Sai dove si mangia bene? Dappertutto, qui. È quello il problema.", "Ci si rivede al prossimo paese!"] },
+  villa: { name: "Marco Villa Pancio", kind: "bike",
+    first: ["Marco Villa Pancio, nome completo. Gli amici scelgono il pezzo che preferiscono.", "Io e mio figlio siamo sempre in bici. Se ci fermiamo, lui riparte."],
+    again: ["Fenomeno, non correre! ...Anzi no, aspettami tu!", "Sai dove si mangia bene? Dappertutto, qui. È quello il problema.", "Ci si rivede al prossimo paese!"] },
+  fenomeno: { name: "Il Fenomeno", kind: "kid",
+    first: ["Ciao! Io sono il Fenomeno.", "Quello lento davanti è mio papà. Lo lascio vincere."],
+    again: ["Hai visto come freno? Guarda la riga per terra!", "Da grande faccio il Giro. Oggi faccio il giro del paese."] },
+  simba: { name: "Simba", kind: "dog",
+    first: ["Bau!", "Simba ti annusa le scarpe e decide che sei a posto."],
+    again: ["Simba si butta a pancia in su. Grattino obbligatorio.", "Bau bau! ...Poi corre via come se avesse un appuntamento."] },
   kader: { name: "Kader", roams: true,
     first: ["Ehi! Kader, piacere.", "Tieni premuto B e corri, così stai al mio passo. Forse.", "Conosco tutte le scorciatoie tra l'Isola e la Bassa."],
     again: ["Da Terno a Caravaggio a piedi. Riscaldamento, praticamente.", "Se passi da Presezzo, fermati al FOUR KINGS. Ci trovi sempre qualcuno."] },
@@ -1408,7 +1474,7 @@ const ROAMERS = Object.keys(PEOPLE).filter(id => PEOPLE[id].roams);
 const talkCount = {};
 
 let npcs = [];
-const makeNpc = (id, x, y, dir, wander) => ({ id, name: PEOPLE[id].name, look: id, x, y, dir, home: dir, hx: x, hy: y, wander: !!wander,
+const makeNpc = (id, x, y, dir, wander) => ({ id, name: PEOPLE[id].name, kind: PEOPLE[id].kind, look: id, x, y, dir, home: dir, hx: x, hy: y, wander: !!wander,
   quick: !!PEOPLE[id].quick, timer: 1 + Math.random() * 2, px: x * T, py: y * T, moving: false, t: 0, fromX: x, fromY: y, foot: 0 });
 const npcAt = (x, y) => npcs.find(n => n.x === x && n.y === y);
 
@@ -1420,6 +1486,13 @@ function spawnNpcs(d) {
   if (!here.length) here = [ROAMERS[Math.floor(Math.random() * ROAMERS.length)]];
   const tiles = [...d.reach].filter(i => !d.tall[i] && !d.warps.has(i));
   const paved = tiles.filter(i => [G.PIAZZA, G.PAVE, G.PATH].includes(d.ground[i]));
+  /* Marco e il Fenomeno: sempre in giro in bici, uno dietro l'altro */
+  for (let k = 0; k < 200; k++) {
+    const i = paved[Math.floor(Math.random() * paved.length)], x = i % d.def.w, y = Math.floor(i / d.def.w);
+    const near = Object.values(DIRS).map(([dx, dy]) => [x + dx, y + dy]).find(([a, b]) => isFree(a, b) && !d.warps.has(idx(a, b)) && !isTall(a, b) && (a !== state.x || b !== state.y));
+    if (Math.abs(x - state.x) + Math.abs(y - state.y) < 4 || npcAt(x, y) || !near) continue;
+    npcs.push(makeNpc("villa", x, y, "down", true), makeNpc("fenomeno", near[0], near[1], "down", true)); break;
+  }
   for (const id of here) for (let k = 0; k < 60; k++) {
     const list = Math.random() < 0.8 && paved.length ? paved : tiles, i = list[Math.floor(Math.random() * list.length)];
     const x = i % d.def.w, y = Math.floor(i / d.def.w);
@@ -1427,22 +1500,36 @@ function spawnNpcs(d) {
     npcs.push(makeNpc(id, x, y, "down", true)); break;
   }
 }
+function rideBike(n) {                                               // sempre in movimento, quasi sempre dritto; il figlio segue la scia
+  const kid = npcs.find(o => o.kind === "kid"), back = OPPOSITE[n.dir];
+  const ok = d => { const x = n.x + DIRS[d][0], y = n.y + DIRS[d][1]; return inMap(x, y) && !solid[idx(x, y)] && !warps.has(idx(x, y)) && !isTall(x, y) && !(x === state.x && y === state.y) && !(player.moving && x === player.fromX && y === player.fromY) && !npcs.some(o => o !== kid && o.x === x && o.y === y); };
+  if (kid && kid.moving) return;
+  const side = Object.keys(DIRS).filter(d => d !== n.dir && d !== back && ok(d));
+  let d = ok(n.dir) && !(side.length && Math.random() < 0.12) ? n.dir : side.length ? side[Math.floor(Math.random() * side.length)] : ok(back) ? back : null;
+  if (!d) return;
+  const step = (o, x, y) => { const dx = x - o.x, dy = y - o.y; if (dx || dy) o.dir = dx < 0 ? "left" : dx > 0 ? "right" : dy < 0 ? "up" : "down"; Object.assign(o, { fromX: o.x, fromY: o.y, x, y, moving: true, t: 0 }); };
+  const px = n.x, py = n.y;
+  step(n, n.x + DIRS[d][0], n.y + DIRS[d][1]);
+  if (kid) step(kid, px, py);
+}
 function moveNpcs(dt, decide) {
   for (const n of npcs) {
     if (n.moving) {
-      n.t += dt / (n.quick ? 0.17 : 0.34);
+      n.t += dt / (n.quick || n.kind === "bike" || n.kind === "kid" ? 0.19 : 0.34);
       if (n.t >= 1) n.moving = false;
       const k = Math.min(1, n.t);
       n.px = (n.fromX + (n.x - n.fromX) * k) * T; n.py = (n.fromY + (n.y - n.fromY) * k) * T;
       continue;
     }
-    if (!decide || (n.timer -= dt) > 0) continue;
+    if (!decide || n.kind === "kid") continue;
+    if (n.kind === "bike") { rideBike(n); continue; }
+    if ((n.timer -= dt) > 0) continue;
     if (!n.wander) { n.timer = 2 + Math.random() * 3; n.dir = Math.random() < 0.5 ? n.home : ["down", "left", "right"][Math.floor(Math.random() * 3)]; continue; }
     n.timer = n.quick ? Math.random() * 0.5 : Math.random() < 0.6 ? 0.05 : 0.8 + Math.random() * 2;
     if (Math.random() < 0.45) n.dir = Object.keys(DIRS)[Math.floor(Math.random() * 4)];
     const [dx, dy] = DIRS[n.dir], x = n.x + dx, y = n.y + dy;
     if (!isFree(x, y) || (x === state.x && y === state.y) || (player.moving && x === player.fromX && y === player.fromY)
-      || warps.has(idx(x, y)) || isTall(x, y) || Math.abs(x - n.hx) + Math.abs(y - n.hy) > 7) { n.dir = Object.keys(DIRS)[Math.floor(Math.random() * 4)]; continue; }
+      || warps.has(idx(x, y)) || isTall(x, y) || (n.kind !== "dog" && Math.abs(x - n.hx) + Math.abs(y - n.hy) > 7)) { n.dir = Object.keys(DIRS)[Math.floor(Math.random() * 4)]; continue; }
     Object.assign(n, { fromX: n.x, fromY: n.y, x, y, moving: true, t: 0, foot: n.foot ^ 1 });
   }
 }
@@ -1482,33 +1569,182 @@ function npcLines(n) {
     if (!f.rosina) return [
       "Ciao, bella gioia! Benvenuto in Piazza Monsignor Grassi.",
       "Quella alle mie spalle è la chiesa dei Santi Pietro e Paolo. Il 29 giugno si fa festa grande!",
-      "Ma stai attento: da qualche giorno, nell'erba alta verso la stazione, si muovono dei... selvatici.",
-      "Se vuoi saperne di più chiedi al Gino. È là vicino alla fontana, come sempre."
+      "Ricordati di mangiare e di bere, che sei sempre in giro! L'acqua della fontana è gratis.",
+      "E quando fa buio vai alla Base, la casa verde qui in piazza: ci sono i letti e le ceste."
     ];
-    if (s.encounters === 0) return ["Non hai ancora visto un selvatico? Segui Viale Marconi verso ovest, fino ai campi."];
-    if (s.encounters < 5) return ["Pota, ne hai visto uno davvero?", "E non sei nemmeno scappato! Mangia qualcosa, che sei pallido."];
-    return [`Già ${s.encounters} selvatici! Tra un po' ne sai più del Gino.`];
+    if (state.food < 35) return ["Ma sei bianco come un lenzuolo! Va' a mangiare qualcosa, subito!"];
+    if (isNight()) return ["A quest'ora in giro? Fila a letto, che domani è un altro giorno."];
+    return ["Se ti servono soldi, raccogli funghi e legna nell'erba alta. Al FOUR KINGS te li comprano."];
   }
   if (!f.gino) return [
     "Pota, un'altra faccia nuova! Io sono il Gino. Quarant'anni in ferrovia.",
     "La stazione è in fondo a Viale Marconi, a ovest. È lì dal 1857.",
     "A essere precisi è già Verdellino. Ma qui in piazza non dirlo a voce alta.",
-    "I selvatici stanno nell'erba alta, sopra e sotto la stazione. Tieni premuto B e corri, se hai fretta."
+    "Il treno va a Treviglio e a Terno d'Isola, ed è gratis. Se no tieni premuto B e corri."
   ];
-  if (s.encounters === 0) return ["Allora? L'erba alta non viene mica qui da te!"];
-  return ["Li hai visti, eh? Quando passa il treno si agitano tutti.", "Presto servirà qualcosa per farseli amici. Ci sto lavorando in cantina."];
+  return ["Per prendere il treno vai alla porta della stazione. Non si paga niente, approfittane.", "Ai miei tempi il treno era in ritardo uguale. Però con più stile."];
+}
+
+/* ---------- 6c. ICONE, BICI, CANE ---------- */
+const ICONS = {};
+function itemIcon(id) {
+  if (ICONS[id]) return ICONS[id];
+  const [c, g] = makeCanvas(16, 16), K = INK;
+  const box = (col, x, y, w, h) => { R(g, K, x - 1, y - 1, w + 2, h + 2); R(g, col, x, y, w, h); };
+  const ball = (col, x, y, r, q = r) => { blob(g, K, x, y, r + 1, q + 1); blob(g, col, x, y, r, q); };
+  ({
+    acqua() { box("#7fd0f0", 5, 5, 6, 10); box("#2f6fb0", 6, 1, 4, 2); R(g, "#fff", 5, 8, 6, 3); R(g, "#c9f0fb", 6, 6, 1, 8); },
+    cedrata() { box("#f7d94a", 5, 5, 6, 10); box("#3f9650", 6, 1, 4, 3); R(g, "#fff8d0", 6, 6, 1, 8); R(g, "#3f9650", 5, 9, 6, 2); },
+    caffe() { box("#fff", 3, 7, 8, 6); R(g, "#6b3f22", 4, 7, 6, 2); R(g, K, 12, 8, 2, 4); R(g, "#fff", 12, 9, 1, 2); R(g, "#b8b8c0", 5, 2, 1, 3); R(g, "#b8b8c0", 8, 1, 1, 4); },
+    pane() { ball("#d99a4a", 8, 9, 6, 4); for (const x of [4, 7, 10]) R(g, "#f4cf8c", x, 6, 2, 4); },
+    panino() { ball("#d99a4a", 8, 5, 6, 3); R(g, K, 1, 7, 14, 6); R(g, "#6cb04a", 2, 7, 12, 1); R(g, "#d8402f", 2, 8, 12, 2); R(g, "#f7e08a", 2, 10, 12, 1); R(g, "#d99a4a", 2, 11, 12, 2); },
+    pizza() { for (let j = 0; j < 12; j++) { const w = 12 - j; R(g, K, 8 - w / 2 - 1 | 0, 2 + j, w + 2, 1); R(g, j < 2 ? "#c98a3f" : "#f7c948", 8 - w / 2 | 0, 2 + j, w, 1); } R(g, "#d8402f", 5, 5, 2, 2); R(g, "#d8402f", 9, 6, 2, 2); R(g, "#3f9650", 7, 9, 2, 1); },
+    gelato() { for (let j = 0; j < 7; j++) { const w = 7 - j; R(g, K, 8 - w / 2 - 1 | 0, 8 + j, w + 2, 1); R(g, "#d99a4a", 8 - w / 2 | 0, 8 + j, w, 1); } ball("#f7a8c0", 6, 5, 3); ball("#fff4d8", 10, 5, 3); },
+    polenta() { ball("#e9e6dc", 8, 11, 7, 3); ball("#f7c335", 8, 7, 5, 4); R(g, "#fff0a8", 5, 5, 3, 1); R(g, "#8a5a2a", 9, 8, 2, 1); },
+    casoncelli() { ball("#e9e6dc", 8, 11, 7, 3); for (const [x, y] of [[5, 9], [10, 9], [8, 6]]) { ball("#f4dc98", x, y, 3, 2); R(g, "#3f9650", x, y); } },
+    mela() { ball("#d8402f", 8, 9, 5); R(g, "#ff9a86", 5, 6, 2, 2); R(g, "#5b3a20", 8, 1, 1, 4); R(g, "#3f9650", 9, 2, 3, 2); },
+    more() { for (const [x, y] of [[5, 10], [10, 10], [8, 6]]) { ball("#4b2a6b", x, y, 3); R(g, "#9a6ac0", x - 1, y - 2, 1, 1); } R(g, "#3f9650", 7, 1, 3, 2); },
+    porcino() { box("#f0e2c4", 6, 8, 4, 6); ball("#a0632e", 8, 6, 6, 3); R(g, "#cf9258", 4, 4, 4, 1); },
+    sasso() { ball("#9aa3a8", 8, 9, 6, 4); R(g, "#cfd6da", 4, 6, 5, 1); },
+    legna() { box("#8a5830", 1, 9, 14, 4); box("#a26b3b", 3, 4, 11, 4); R(g, "#e0b27a", 3, 5, 2, 2); R(g, "#e0b27a", 1, 10, 2, 2); },
+    vuoto() { box("#5fae74", 5, 6, 6, 9); box("#5fae74", 7, 1, 2, 5); R(g, "#bfe8c8", 6, 7, 1, 7); },
+    moneta() { ball("#e8b030", 8, 8, 5); ball("#f7d774", 8, 8, 2); R(g, "#fff3b8", 5, 5, 2, 1); },
+    torcia() { box("#4b5563", 6, 6, 4, 9); box("#6b7280", 4, 3, 8, 3); R(g, "#ffe27a", 4, 1, 8, 2); }
+  })[id]();
+  return ICONS[id] = c;
+}
+// Corpo su bicicletta: per il bambino si tolgono alcune righe, così è più basso
+const BIKES = {};
+function bikeSprite(look, dir, frame, kid) {
+  const key = look + dir + frame + kid;
+  if (BIKES[key]) return BIKES[key];
+  const [c, g] = makeCanvas(22, 26), side = dir === "left" || dir === "right", pal = LOOKS[look], drop = kid ? [4, 12, 14] : [];
+  if (dir === "right") { g.translate(22, 0); g.scale(-1, 1); }
+  const rows = BODY[side ? "left" : dir].filter((_, i) => !drop.includes(i)), oy = kid ? 7 : 2, r = kid ? 3 : 4, col = kid ? "#f2c230" : "#d8402f", wy = 25 - r;
+  const wheel = x => { blob(g, "#22242c", x, wy, r); blob(g, "#c9ced6", x, wy, r - 2); R(g, "#22242c", frame ? x - 1 : x, wy - (frame ? 0 : 1), frame ? 3 : 1, frame ? 1 : 3); };
+  if (side) { wheel(5); wheel(17); }
+  rows.forEach((row, y) => { for (let x = 0; x < 16; x++) if (row[x] !== ".") R(g, pal[row[x]], x + 3, y + oy); });
+  if (!kid) { g.save(); g.translate(3, oy); (pal.acc || []).forEach(a => paintAccessory(g, side ? "left" : dir, a)); g.restore(); }
+  if (side) { R(g, col, 6, wy - 3, 10, 1); R(g, col, 8, wy - 2, 1, 2); R(g, col, 13, wy - 4, 1, 4); R(g, INK, 4, wy - 7, 3, 1); R(g, col, 5, wy - 6, 1, 4); R(g, pal.p, 10, wy - 3 + frame, 2, 3); R(g, pal.b, 9, wy + frame, 3, 1); }
+  else { R(g, "#22242c", 10, wy - r, 3, r * 2 + 1); R(g, "#c9ced6", 11, wy - 1, 1, 2); R(g, INK, 5, wy - r - 1, 13, 1); R(g, col, 9, wy - r - 2, 5, 2); R(g, pal.b, 7, wy - 1 + frame, 2, 1); R(g, pal.b, 14, wy - frame, 2, 1); }
+  return BIKES[key] = c;
+}
+const DOGS = {};
+function dogSprite(dir, frame) {
+  const key = dir + frame;
+  if (DOGS[key]) return DOGS[key];
+  const [c, g] = makeCanvas(18, 15), B = "#1b1a20", H = "#45424f", D = "#000", f = frame ? 1 : 0;
+  if (dir === "right") { g.translate(18, 0); g.scale(-1, 1); }
+  if (dir === "left" || dir === "right") {
+    R(g, D, 4, 5, 11, 6); R(g, B, 5, 6, 9, 4); R(g, H, 6, 5, 7, 1);
+    for (const [x, d] of [[5, f], [8, -f], [11, f], [13, -f]]) R(g, B, x + d, 10, 2, 4);
+    R(g, D, 1, 1, 7, 7); R(g, B, 2, 2, 5, 5); R(g, B, 0, 4, 3, 3); R(g, D, 0, 4, 1, 1); R(g, H, 5, 0, 2, 4); R(g, "#fff", 3, 3); R(g, "#d8402f", 6, 7, 2, 2); R(g, "#f7c948", 6, 9);
+    R(g, B, 14, 3 - f, 2, 4); R(g, H, 15, 2 - f, 2, 2);
+  } else {
+    R(g, D, 5, 4, 8, 8); R(g, B, 6, 5, 6, 7); R(g, B, 5, 11, 2, 3 + f); R(g, B, 11, 11, 2, 4 - f);
+    R(g, D, 4, 0, 10, 7); R(g, B, 5, 1, 8, 5); R(g, H, 3, 1, 2, 4); R(g, H, 13, 1, 2, 4);
+    if (dir === "down") { R(g, "#fff", 6, 2); R(g, "#fff", 11, 2); R(g, H, 7, 4, 4, 2); R(g, D, 8, 4, 2, 1); R(g, "#f08aa0", 8, 6, 2, 1 + f); R(g, "#d8402f", 6, 7, 6, 1); R(g, "#f7c948", 8, 8, 2, 1); }
+    else { R(g, "#d8402f", 6, 6, 6, 1); R(g, H, 8 + f, 6, 2, 4); }
+  }
+  return DOGS[key] = c;
+}
+function drawNpc(g, n, time) {
+  const kind = PEOPLE[n.id].kind, x = snap(n.px), y = snap(n.py), f = n.moving ? Math.floor(time * 9) % 2 : 0;
+  if (!kind) { drawChar(g, n.look, n.px, n.py, n.dir, npcFrame(n)); return; }
+  g.globalAlpha = 0.22; blob(g, "#0b1a14", x + 8, y + 14, 7, 2); g.globalAlpha = 1;
+  if (kind === "dog") g.drawImage(dogSprite(n.dir, f), x - 1, y + 1);
+  else g.drawImage(bikeSprite(n.look, n.dir, f, kind === "kid"), x - 3, y - 10);
+}
+
+/* interno della base */
+function buildBase() {
+  fillGround(G.WALL, 0, 0, 18, 12); fillGround(G.FLOOR, 1, 2, 16, 9); fillGround(G.MAT, 8, 11, 1, 1);
+  for (let i = 0; i < ground.length; i++) if (ground[i] === G.WALL) solid[i] = 1;
+  warps.set(idx(8, 11), { map: "verdello", x: 28, y: 18, dir: "down" });
+  for (let k = 0; k < 8; k++) {                                      // otto letti, uno per amico
+    const x = 1 + k * 2 + (k > 3 ? 1 : 0), [c, g] = makeCanvas(16, 34); paintBed(g, ["#d8402f", "#3f86c6", "#3f9650", "#e0a63c", "#8d5aa0", "#e07a3c", "#37a5a0", "#c0567a"][k]);
+    setSolid(x, 2, 1, 2); addObject(c, x * T, 4 * T - 34, 4 * T);
+    actions.set(idx(x, 2), ["bed"]); actions.set(idx(x, 3), ["bed"]);
+  }
+  for (const [x, id] of [[3, "mia"], [11, "a"], [13, "b"]]) { addProp(x, 7, id === "mia" ? SPR.chestMine : SPR.chest); actions.set(idx(x, 7), ["chest", id]); }
+  addProp(16, 6, SPR.sink); actions.set(idx(16, 6), ["drink", "Acqua fresca dal rubinetto."]);
+  setSolid(6, 7, 3, 1); { const [c, g] = makeCanvas(48, 24); R(g, INK, 0, 4, 48, 14); R(g, "#c48a52", 1, 5, 46, 9); R(g, "#dba56c", 1, 5, 46, 2); R(g, "#8a5830", 1, 14, 46, 3); R(g, INK, 3, 17, 4, 7); R(g, INK, 41, 17, 4, 7); g.drawImage(itemIcon("caffe"), 8, -3); g.drawImage(itemIcon("mela"), 26, -4); addObject(c, 6 * T, 8 * T - 24, 8 * T); }
+  for (const x of [6, 7, 8]) setTalk(x, 7, "Il tavolo della base. Qualcuno ha inciso: \"Qui comandiamo noi\".");
+  for (const x of [2, 15]) addProp(x, 10, SPR.planter);
+}
+function paintBed(g, col) {
+  R(g, INK, 0, 0, 16, 34); R(g, "#8a5830", 1, 1, 14, 6); R(g, "#c48a52", 1, 1, 14, 2); R(g, "#f4f1e8", 1, 7, 14, 24);
+  R(g, "#ffffff", 3, 8, 10, 6); R(g, "#cfcabb", 3, 13, 10, 1); R(g, col, 1, 16, 14, 15); R(g, shade(col, 1.2), 1, 16, 14, 2); R(g, shade(col, 0.78), 1, 24, 14, 1); R(g, shade(col, 0.78), 13, 18, 2, 13); R(g, "#8a5830", 1, 31, 14, 2);
+}
+
+/* luce notturna, indicatori e scene speciali */
+let glow = null;
+function drawNight(g, camX, camY) {
+  const a = currentMap.def.indoor ? 0 : darkness();
+  if (a <= 0) return;
+  const mix = (d, n) => Math.round(255 + (n - 255) * a);
+  g.globalCompositeOperation = "multiply"; R(g, `rgb(${mix(0, 62)},${mix(0, 78)},${mix(0, 142)})`, camX, camY, VW, VH);
+  if (!glow) { let q; [glow, q] = makeCanvas(96, 96); const r = q.createRadialGradient(48, 48, 2, 48, 48, 48); r.addColorStop(0, "rgba(255,214,130,0.75)"); r.addColorStop(0.45, "rgba(255,190,90,0.26)"); r.addColorStop(1, "rgba(255,170,60,0)"); q.fillStyle = r; q.fillRect(0, 0, 96, 96); }
+  g.globalCompositeOperation = "lighter"; g.globalAlpha = a;
+  for (const o of objects) if (o.sprite === SPR.lamp && o.px > camX - 60 && o.px < camX + VW + 60 && o.py > camY - 60 && o.py < camY + VH + 60) g.drawImage(glow, o.px - 42, o.py - 42);
+  const s = state.inv.torcia ? 150 : 64; g.globalAlpha = a * (state.inv.torcia ? 0.8 : 0.45); g.drawImage(glow, snap(player.px) + 8 - s / 2, snap(player.py) + 4 - s / 2, s, s);
+  g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+}
+const HEART = ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"];
+function drawHud(g, time) {
+  const x = UW - 52, y = 5;
+  g.globalAlpha = 0.82; R(g, "#16211c", x - 4, y - 2, 53, 44); g.globalAlpha = 1;
+  const low = state.hp <= 4 && !REDUCED && time % 0.8 < 0.35;
+  for (let i = 0; i < 5; i++) HEART.forEach((row, j) => { for (let k = 0; k < 7; k++) if (row[k] === "1") R(g, state.hp >= i * 2 + (k < 4 ? 1 : 2) ? low ? "#ffb0a4" : "#ee4a3c" : "#4a4f4c", x + i * 9 + k, y + 1 + j); });
+  const bar = (v, col, yy, draw) => { draw(); R(g, "#0b120f", x + 10, yy, 36, 5); R(g, v < 20 && !REDUCED && time % 0.8 < 0.35 ? "#ffffff" : col, x + 11, yy + 1, Math.round(34 * v / 100), 3); };
+  bar(state.food, "#e9a23b", y + 11, () => { blob(g, "#c9803a", x + 3, y + 13, 3, 2); R(g, "#fff3dc", x + 6, y + 10, 2, 2); });
+  bar(state.water, "#58b8ea", y + 19, () => { R(g, "#58b8ea", x + 3, y + 17, 1, 2); R(g, "#58b8ea", x + 2, y + 19, 3, 2); R(g, "#58b8ea", x + 1, y + 21, 5, 2); R(g, "#d8f1fb", x + 2, y + 21, 1, 1); });
+  drawText(g, state.money + "€", x, y + 30, "#ffe27a");
+  const c = clockText(); drawText(g, c, x + 46 - textWidth(c), y + 30, isNight() ? "#a9bdf2" : "#fff8e4");
+}
+function centerText(g, s, y, color) { drawText(g, s, Math.floor((UW - textWidth(s)) / 2), y, color); }
+function drawSleep(g, time) {
+  g.globalAlpha = clamp(fx.t / 1.2, 0, 1) * 0.9; R(g, "#0a1030", 0, 0, VW, VH); g.globalAlpha = 1;
+  if (fx.t < 1) return;
+  centerText(g, "Z z z" + ".".repeat(Math.floor(time * 2) % 4), Math.floor(UH * 0.34), "#c9d6ff");
+  const who = awakeFriends();
+  const lines = who.length ? wrapText("Per saltare la notte devono dormire tutti. Svegli: " + who.map(p => p.name).join(", "), UW - 30) : ["Buonanotte!"];
+  lines.slice(0, 6).forEach((l, i) => centerText(g, l, Math.floor(UH * 0.46) + i * 13, "#ffffff"));
+  centerText(g, "B per alzarti", UH - 24, "#ffd877");
+}
+function drawDead(g) {
+  R(g, "#180c10", 0, 0, VW, VH);
+  centerText(g, "Sei morto!", Math.floor(UH * 0.32), "#ee4a3c");
+  wrapText(fx.lost ? `Hai perso ${fx.lost} oggetti che avevi nello zaino.` : "Per fortuna lo zaino era vuoto.", UW - 30).concat(wrapText("Ti svegli dove hai dormito l'ultima volta, con qualcosa nello stomaco.", UW - 30)).forEach((l, i) => centerText(g, l, Math.floor(UH * 0.44) + i * 13, "#f6ecd2"));
+  if (fx.t > 1) centerText(g, "Premi A", UH - 26, "#ffd877");
+}
+function drawRide(g, time) {
+  const t = fx.t, hz = Math.floor(VH * 0.5), dark = darkness();
+  R(g, dark > 0.5 ? "#26345e" : "#a9ddec", 0, 0, VW, hz); R(g, dark > 0.5 ? "#2c5238" : "#86c25e", 0, hz, VW, VH - hz);
+  for (let x = 0; x < VW; x += 2) { const h = 14 + Math.sin((x + t * 12) * 0.05) * 7 + Math.sin((x + t * 12) * 0.12) * 3; R(g, dark > 0.5 ? "#3a4a78" : "#8aa9b8", x, hz - h, 2, h); }
+  for (let i = -1; i < 7; i++) g.drawImage(SPR.trees[i & 1 ? 0 : 1], Math.round(((i * 46 - t * 90) % 322 + 322) % 322 - 40), hz - 22);
+  R(g, "#8a7d6e", 0, hz + 42, VW, 9); R(g, "#c3c9d2", 0, hz + 43, VW, 1);
+  for (let i = 0; i < 16; i++) R(g, "#5c4432", ((i * 16 - t * 240) % 256 + 256) % 256 - 16, hz + 45, 6, 4);
+  const sh = REDUCED ? 0 : Math.floor(time * 10) % 2;
+  for (let c = 0; c < 3; c++) { const x = Math.floor(VW / 2) - 100 + c * 68, y = hz + 14 + (c & 1 ? sh : 0); R(g, INK, x, y, 66, 28); R(g, "#e9ecea", x + 1, y + 1, 64, 18); R(g, "#2f8a56", x + 1, y + 19, 64, 6); for (let k = 0; k < 4; k++) R(g, dark > 0.5 ? "#ffe9a0" : "#3f5f77", x + 5 + k * 15, y + 5, 10, 8); for (const k of [10, 50]) { blob(g, "#22242c", x + k, y + 28, 3); } }
+  g.drawImage(charSprite(myLook(), "down", 0), 2, 1, 12, 9, Math.floor(VW / 2) - 26, hz + 19, 12, 9);
+  drawBox(g, "", ["Prossima fermata: " + MAPS[trip.map].name], 99, false, time);
+  const f = t < 0.3 ? 1 - t / 0.3 : t > 2.9 ? (t - 2.9) / 0.3 : 0; if (f > 0) { g.globalAlpha = clamp(f, 0, 1); R(g, "#10181a", 0, 0, VW, VH); g.globalAlpha = 1; }
 }
 
 /* ---------- 7. STATO DELLA PARTITA E SALVATAGGIO ---------- */
 const SAVE_KEY = "verdello-rpg-save";
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 // Conversioni tra formati: chi aggiorna il gioco non perde la partita
 const MIGRATIONS = {
-  1: s => ({ ...s, v: 2, map: "verdello" })                         // Fase 1: esisteva solo Verdello
+  1: s => ({ ...s, v: 2, map: "verdello" }),                        // Fase 1: esisteva solo Verdello
+  2: s => ({ ...s, v: 3 })                                          // vita, zaino e soldi partono dai valori iniziali
 };
 const newState = () => ({
   v: SAVE_VERSION, map: SPAWN.map, x: SPAWN.x, y: SPAWN.y, dir: SPAWN.dir,
-  flags: {}, stats: { steps: 0, encounters: 0, time: 0 }, savedAt: 0, me: null       // me = profilo per giocare con gli amici
+  flags: {}, stats: { steps: 0, encounters: 0, time: 0, deaths: 0 }, savedAt: 0,
+  hp: HP_MAX, food: 100, water: 100, money: 10, inv: { panino: 1, acqua: 1 }, chests: { mia: {}, a: {}, b: {} },
+  bed: { map: "base", x: 8, y: 9 }, clock: 180000, got: [], out: {}, me: null       // me = profilo per giocare con gli amici
 });
 let state = newState();
 let hasSave = false, dirty = false, saveTimer = 0, storageOk = true;
@@ -1529,13 +1765,21 @@ function sanitizeSave(raw) {
   }
   if (raw.flags && typeof raw.flags === "object") for (const k of Object.keys(raw.flags).slice(0, 500)) if (raw.flags[k] === true) s.flags[k] = true;
   const st = raw.stats || {};
-  s.stats = { steps: int(st.steps), encounters: int(st.encounters), time: Number.isFinite(st.time) ? Math.max(0, st.time) : 0 };
+  s.stats = { steps: int(st.steps), encounters: int(st.encounters), time: Number.isFinite(st.time) ? Math.max(0, st.time) : 0, deaths: int(st.deaths) };
+  const num = (v, lo, hi, def) => Number.isFinite(v) ? clamp(v, lo, hi) : def;
+  s.hp = Math.round(num(raw.hp, 1, HP_MAX, s.hp)); s.food = num(raw.food, 0, 100, s.food); s.water = num(raw.water, 0, 100, s.water);
+  s.money = Math.floor(num(raw.money, 0, 999999, s.money)); s.clock = num(raw.clock, 0, 1e15, s.clock);
+  if (raw.inv) s.inv = cleanBag(raw.inv);
+  if (raw.chests) for (const k of ["mia", "a", "b"]) s.chests[k] = cleanBag(raw.chests[k]);
+  if (Array.isArray(raw.got)) s.got = raw.got.filter(k => typeof k === "string" && k.length < 40).slice(-200);
+  if (raw.out && typeof raw.out === "object") for (const id of Object.keys(raw.out).slice(0, 50)) { const o = raw.out[id]; if (isId(id) && o && isId(o.world)) s.out[id] = { world: o.world, give: packBag(unpackBag(o.give)), want: packBag(unpackBag(o.want)), t: int(o.t) }; }
+  if (raw.bed && has(MAPS, raw.bed.map)) { const b = getMap(raw.bed.map), i = raw.bed.y * b.def.w + raw.bed.x; if (b.reach.has(i) && !b.warps.has(i)) s.bed = { map: raw.bed.map, x: raw.bed.x, y: raw.bed.y }; }
   s.savedAt = int(raw.savedAt);
   s.me = cleanMe(raw.me);
   return s;
 }
 function saveGame() {
-  if (mode === "travel" && trip) Object.assign(state, { map: trip.map, x: trip.x, y: trip.y, dir: trip.dir });
+  if ((mode === "travel" || mode === "ride") && trip) Object.assign(state, { map: trip.map, x: trip.x, y: trip.y, dir: trip.dir });
   state.savedAt = Date.now();
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
@@ -1579,7 +1823,7 @@ function decodeSave(code) {
 // Vuoto = si gioca da soli e il pulsante "Gioca con gli amici" non compare.
 const FIREBASE_URL = "https://bergamo-rpg-default-rtdb.europe-west1.firebasedatabase.app";
 const ONLINE = !!FIREBASE_URL && !window.claude;
-const PHRASES = ["Ciao! Tutto bene?", "Pota!", "Vieni al FOUR KINGS!", "Cerco selvatici nell'erba alta.", "Andiamo a Caravaggio?", "Ci vediamo in piazza a Verdello.", "Torno tra poco!", "Oggi polenta."];
+const PHRASES = ["Ciao! Tutto bene?", "Pota!", "Vieni al FOUR KINGS!", "Cerco funghi nell'erba alta.", "Andiamo a Caravaggio?", "Ci vediamo in piazza a Verdello.", "Torno tra poco!", "Oggi polenta."];
 // Testi scritti dai giocatori: virgolette "tipografiche" del telefono convertite, niente a capo, lunghezza massima
 const cleanText = (s, max) => String(s ?? "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\u2026/g, "...").replace(/[\u2013\u2014]/g, "-").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const gameText = s => [...s].filter(ch => GLYPHS[ch]).join("").replace(/\s+/g, " ").trim() || "...";   // solo i caratteri del font del gioco
@@ -1652,7 +1896,7 @@ async function api(code, path, method = "GET", body, keepalive) {
 }
 const serverNow = () => Date.now() + net.offset;
 const myLines = () => state.me.lines && state.me.lines.length ? state.me.lines : [PHRASES[state.me.phrase] || PHRASES[0]];
-const mePublic = () => ({ n: state.me.name, l: state.me.look, p: state.me.phrase, s: myLines().join("\n"), m: state.map, x: state.x, y: state.y, d: state.dir, o: 1, t: { ".sv": "timestamp" } });
+const mePublic = () => ({ n: state.me.name, l: state.me.look, p: state.me.phrase, s: myLines().join("\n"), m: state.map, x: state.x, y: state.y, d: state.dir, o: 1, z: sleeping ? 1 : 0, t: { ".sv": "timestamp" } });
 const inWorld = () => ONLINE && !!(state.me && state.me.world);
 
 function connectWorld() {
@@ -1662,6 +1906,7 @@ function connectWorld() {
   remote.every = 10000; remote.last = 0;
   remote.write = data => api(world, "saves/" + id, "PUT", encodeSave(data));
   if (!chat.es) connectChat();
+  if (!live.es) connectLive();
   const es = net.es = new EventSource(worldUrl(world, "players"));
   const on = patch => e => {
     if (net.es !== es) return;
@@ -1683,7 +1928,7 @@ function leaveStream() {
   Object.assign(net, { es: null, tree: Object.create(null), live: false, first: true });
   net.peers.clear();
   if (ONLINE) remote.write = null;
-  if (!inWorld() || chat.world !== state.me.world) { closeChat(); chat.world = inWorld() ? state.me.world : ""; }
+  if (!inWorld() || chat.world !== state.me.world) { closeChat(); closeLive(); chat.world = inWorld() ? state.me.world : ""; }
 }
 function applyChange(path, data, patch) {
   if (patch) { for (const k of Object.keys(data || {})) applyChange(path.concat(k.split("/").filter(Boolean)), data[k], false); return; }
@@ -1709,7 +1954,7 @@ function readPeers() {
     const old = net.peers.get(id), p = old || { id, px: v.x * T, py: v.y * T, walk: 0, frame: 0, wasOn: false };
     if (p.map !== v.m) { p.px = v.x * T; p.py = v.y * T; }
     Object.assign(p, { name: cleanName(v.n) || "Amico", look: hasLook(v.l) ? v.l : "hero", lines: typeof v.s === "string" && cleanLines(v.s.split("\n")).length ? cleanLines(v.s.split("\n")) : [PHRASES[v.p] || PHRASES[0]], map: v.m, x: v.x, y: v.y,
-      dir: Object.prototype.hasOwnProperty.call(DIRS, v.d) ? v.d : "down", o: v.o === 1, t: Number.isFinite(v.t) ? v.t : 0 });
+      dir: Object.prototype.hasOwnProperty.call(DIRS, v.d) ? v.d : "down", o: v.o === 1, z: v.z === 1, t: Number.isFinite(v.t) ? v.t : 0 });
     net.peers.set(id, p);
     const on = isOnline(p);
     if (on && !p.wasOn && !net.first) notice = { text: p.name + " è in giro!", t: 0 };
@@ -1752,11 +1997,12 @@ function updatePeers(dt) {
   }
 }
 function drawPeerLabel(g, p, time) {
-  const s = p.name, w = textWidth(s) + 6, x = snap(p.px) + 8 - Math.floor(w / 2), y = snap(p.py) - 17, on = isOnline(p);
+  const s = p.name, w = textWidth(s) + 6, x = snap(p.px) + 8 - Math.floor(w / 2), y = snap(p.py) - 17, on = isOnline(p) && !p.z;
   g.globalAlpha = on ? 0.95 : 0.7; R(g, on ? "#1f5c3a" : "#4b4b55", x, y, w, 11); g.globalAlpha = 1; drawText(g, s, x + 3, y + 2, "#ffffff");
   if (!on) { const b = REDUCED ? 0 : Math.floor(time * 1.5) % 2; drawText(g, "z", snap(p.px) + 14, snap(p.py) - 3 - b, "#ffffff"); drawText(g, "Z", snap(p.px) + 18, snap(p.py) - 7 - b, "#ffffff"); }
 }
 function peerLines(p) {
+  if (isOnline(p) && p.z) return ["Sta dormendo nel letto. Meglio non svegliarlo."];
   if (isOnline(p)) {                                                // le frasi si alternano a ogni chiacchierata
     const k = talkCount[p.id] = (talkCount[p.id] ?? -1) + 1;
     return [gameText(p.lines[k % p.lines.length])];
@@ -1803,6 +2049,7 @@ async function enterWorld(me, text) {
   try { await api(me.world, "players/" + me.id, "PUT", mePublic()); }
   catch (e) { state.me = before; setMsg("Non riesco a collegarmi. Controlla la connessione e riprova.", false); return; }
   if (menuFrom === "title") menuFrom = "world";
+  for (const k of ["a", "b"]) { for (const i in state.chests[k]) state.chests.mia[i] = (state.chests.mia[i] || 0) + state.chests[k][i]; state.chests[k] = {}; }   // le ceste comuni diventano quelle del mondo
   saveGame(); connectWorld(); queueRemote(true); pushMe();
   try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {}
   showView("friends"); setMsg(text, true);
@@ -1837,7 +2084,10 @@ const friendActions = {
     try { await navigator.clipboard.writeText(el.value); ok = true; } catch (e) { el.focus(); el.select(); try { ok = document.execCommand("copy"); } catch (err) {} }
     setMsg(ok ? "Invito copiato: incollalo nel gruppo." : "Tieni premuto sul link e copialo a mano.", ok);
   },
-  leave: () => { sayGoodbye(); state.me.world = ""; leaveStream(); saveGame(); showView("friends"); setMsg("Sei uscito dal mondo. La tua partita resta qui.", true); }
+  leave: async () => {
+    for (const id of Object.keys(state.out)) if (state.out[id].world === state.me.world) await cancelOffer(id);
+    for (let i = 0; i < 20 && Object.values(state.out).some(o => o.world === state.me.world); i++) await new Promise(ok => setTimeout(ok, 150));
+    sayGoodbye(); state.me.world = ""; leaveStream(); saveGame(); showView("friends"); setMsg("Sei uscito dal mondo. La tua partita resta qui.", true); }
 };
 function stepLook(d) { const k = Object.keys(LOOKS); lookPick = k[(k.indexOf(lookPick) + d + k.length) % k.length]; drawLookPreview(); }
 
@@ -1890,8 +2140,7 @@ function readMessage(k, v, fresh) {
   if (chat.first || !fresh) return;    // i messaggi vecchi restano solo nell'elenco
   bubbles[m.from] = { lines: wrapText(gameText(text), 96).slice(0, 4), t: 0 };
   if (m.from !== state.me.id && !chatOpen()) {                      // avviso in alto, senza aprire la chat
-    toasts.push({ name: m.name + ":", lines: wrapText(m.name + ": " + gameText(text), Math.min(UW, 260) - 26).slice(0, 4), t: 0 });
-    if (toasts.length > 3) toasts.shift();
+    addToast(m.name + ":", gameText(text));
   }
 }
 // La chat tiene gli ultimi 200 messaggi: il resto viene tolto quando qualcuno entra
@@ -1930,14 +2179,19 @@ async function sendChat() {
 }
 $("chatForm").addEventListener("submit", e => { e.preventDefault(); sendChat(); });
 $("btnChat").addEventListener("click", () => { viewDirect = true; openMenu("chat"); });
+const toastWidth = () => Math.min(UW - 66, 250);
+function addToast(name, text) {
+  toasts.push({ name, lines: wrapText((name ? name + " " : "") + text, toastWidth() - 18).slice(0, 6), t: 0 });
+  if (toasts.length > 3) toasts.shift();
+}
 function drawToasts(g, y) {
-  const w = Math.min(UW, 260) - 10, x = Math.floor((UW - w) / 2);
+  const w = toastWidth(), x = 5;
   for (const m of toasts) {
     const h = m.lines.length * 11 + 8;
     g.globalAlpha = REDUCED ? 1 : clamp(Math.min(m.t / 0.2, (TOAST_TIME - m.t) / 0.4), 0, 1);
-    R(g, INK, x, y, w, h); R(g, "#f6ecd2", x + 1, y + 1, w - 2, h - 2); R(g, "#2f7a45", x + 1, y + 1, 3, h - 2);
+    R(g, INK, x, y, w, h); R(g, "#f6ecd2", x + 1, y + 1, w - 2, h - 2); R(g, m.name ? "#2f7a45" : "#e0a63c", x + 1, y + 1, 3, h - 2);
     m.lines.forEach((l, i) => drawText(g, l, x + 9, y + 6 + i * 11, INK));
-    if (m.lines[0].startsWith(m.name)) drawText(g, m.name, x + 9, y + 6, "#b9472f");
+    if (m.name && m.lines[0].startsWith(m.name)) drawText(g, m.name, x + 9, y + 6, "#b9472f");
     g.globalAlpha = 1; y += h + 2;
   }
 }
@@ -2041,22 +2295,307 @@ function interact() {
   if (counters.has(idx(tx, ty)) && npcAt(tx + dx, ty + dy)) { tx += dx; ty += dy; }
   const friend = peersHere().find(p => p.x === tx && p.y === ty);
   if (friend) { openDialog(friend.name, peerLines(friend)); return; }
-  const n = npcAt(tx, ty);
+  // chi pedala non sta fermo: basta che passi vicino
+  const n = npcAt(tx, ty) || (!actions.has(idx(tx, ty)) && npcs.find(o => (o.kind === "bike" || o.kind === "kid") && Math.abs(o.x - state.x) + Math.abs(o.y - state.y) <= 2));
   if (n) {
-    n.dir = OPPOSITE[state.dir];
-    openDialog(n.name, npcLines(n), () => { state.flags[n.id] = true; if (!n.wander) n.dir = n.home; n.timer = 2; saveGame(); });
+    if (!n.kind || n.kind === "dog") n.dir = OPPOSITE[state.dir];
+    openDialog(n.name, npcLines(n), () => { state.flags[n.id] = true; if (!n.wander) n.dir = n.home; n.timer = 2; saveGame(); if (n.id === "bangla") openShop("kings"); });
     return;
   }
+  const act = inMap(tx, ty) && actions.get(idx(tx, ty));
+  if (act) { TILE_ACTIONS[act[0]](act[1]); return; }
   const text = inMap(tx, ty) && talkTiles.get(idx(tx, ty));
   if (text) openDialog("", text);
 }
+let lastA = -1e9, ghostUntil = 0;
 function pressA() {
+  lastA = performance.now();
   if (mode === "title") { if (loading) return; mode = "world"; showBanner(); saveGame(); input.tap = null; pushMe(); if (ONLINE && codeFrom(location.hash)) openMenu("friends"); }
   else if (mode === "world") interact();
   else if (mode === "dialog") advanceDialog();
   else if (mode === "battle" && fx.t > 0.7) endEncounter();
+  else if (mode === "dead" && fx.t > 1) { mode = "fadein"; fx.t = 0; input.tap = null; }
 }
-function pressB() { if (mode === "dialog") advanceDialog(); else if (mode === "battle" && fx.t > 0.7) endEncounter(); }
+function pressB() { if (mode === "sleep") wakeUp(false); else if (mode === "dialog") advanceDialog(); else if (mode === "battle" && fx.t > 0.7) endEncounter(); }
+
+/* ---------- 9b. OGGETTI, SOLDI, VITA, FAME E SETE ---------- */
+// buy = prezzo nei negozi, sell = quanto lo paga il bangla, food/water/hp = effetto quando lo usi
+const ITEMS = {
+  acqua:      { name: "Bottiglia d'acqua", buy: 1, sell: 0, water: 45, hp: 1 },
+  cedrata:    { name: "Cedrata", buy: 2, sell: 1, water: 35, food: 5, hp: 2 },
+  caffe:      { name: "Caffè", buy: 1, sell: 0, water: 12, hp: 1 },
+  pane:       { name: "Pane fresco", buy: 1, sell: 0, food: 20, hp: 1 },
+  panino:     { name: "Panino col salame", buy: 3, sell: 1, food: 38, hp: 2 },
+  pizza:      { name: "Pizza", buy: 5, sell: 2, food: 55, hp: 4 },
+  gelato:     { name: "Gelato", buy: 2, sell: 1, food: 12, water: 12, hp: 2 },
+  polenta:    { name: "Polenta taragna", buy: 6, sell: 3, food: 70, hp: 5 },
+  casoncelli: { name: "Casoncelli", buy: 8, sell: 4, food: 85, hp: 7 },
+  mela:       { name: "Mela", sell: 1, food: 14, water: 6, hp: 1 },
+  more:       { name: "More", sell: 1, food: 8, water: 8, hp: 1 },
+  porcino:    { name: "Porcino", sell: 4, food: 10, hp: 1 },
+  sasso:      { name: "Sasso liscio", sell: 1 },
+  legna:      { name: "Legna", sell: 2 },
+  vuoto:      { name: "Vuoto a rendere", sell: 1 },
+  moneta:     { name: "Moneta antica", sell: 12 },
+  torcia:     { name: "Torcia", buy: 8, sell: 3, info: "Se la tieni nello zaino, di notte vedi più lontano." }
+};
+const SHOPS = {
+  kings: { name: "FOUR KINGS", sells: ["acqua", "cedrata", "panino", "polenta", "casoncelli", "torcia"], buys: true, night: true },
+  bar:   { name: "Bar", sells: ["caffe", "cedrata", "acqua", "panino"] },
+  pane:  { name: "Panificio", sells: ["pane", "panino"] },
+  gelati:{ name: "Gelateria", sells: ["gelato", "acqua"] },
+  pizza: { name: "Pizzeria", sells: ["pizza", "acqua", "cedrata"] }
+};
+const BAG_MAX = 30;
+const FOOD_TIME = 45 * 60, WATER_TIME = 35 * 60; // secondi di gioco per passare da pieno a vuoto
+const HURT_TIME = 25;                     // a secco: mezzo cuore in meno ogni 25 secondi
+const hasItem = id => Object.prototype.hasOwnProperty.call(ITEMS, id);
+const bagCount = () => Object.values(state.inv).reduce((a, n) => a + n, 0);
+const have = id => id === "eur" ? state.money : state.inv[id] || 0;
+function give(id, n) {                    // aggiunge (anche oltre il limite: gli scambi non devono perdere nulla)
+  if (id === "eur") { state.money += n; return; }
+  state.inv[id] = (state.inv[id] || 0) + n;
+}
+function take(id, n) {
+  if (have(id) < n) return false;
+  if (id === "eur") state.money -= n; else if (!(state.inv[id] -= n)) delete state.inv[id];
+  return true;
+}
+const cleanBag = o => {
+  const out = {};
+  if (o && typeof o === "object") for (const id of Object.keys(o)) if (hasItem(id) && Number.isFinite(o[id]) && o[id] >= 1) out[id] = Math.min(999, Math.floor(o[id]));
+  return out;
+};
+const effectText = it => [it.food && `fame +${it.food}`, it.water && `sete +${it.water}`, it.hp && `vita +${it.hp / 2}`].filter(Boolean).join(", ").replace(/\.5/g, ",5") || it.info || "Da vendere al FOUR KINGS.";
+function consume(id) {
+  const it = ITEMS[id];
+  if (!it || !(it.food || it.water) || !take(id, 1)) return false;
+  state.food = Math.min(100, state.food + (it.food || 0)); state.water = Math.min(100, state.water + (it.water || 0));
+  state.hp = Math.min(HP_MAX, state.hp + (it.hp || 0));
+  saveGame(); return true;
+}
+function say(text) { addToast("", text); }
+
+let hurt = 0, warned = "";
+function updateBody(dt) {                 // chiamata solo mentre si gioca: da offline o nei menu non cala niente
+  state.food = Math.max(0, state.food - dt * 100 / FOOD_TIME);
+  state.water = Math.max(0, state.water - dt * 100 / WATER_TIME);
+  const alarm = !state.water ? "Stai morendo di sete!" : !state.food ? "Stai morendo di fame!" : state.water < 20 ? "Hai sete." : state.food < 20 ? "Hai fame." : "";
+  if (alarm !== warned) { warned = alarm; if (alarm) say(alarm); }
+  if (state.food && state.water) { hurt = 0; return; }
+  if ((hurt += dt) < HURT_TIME) return;
+  hurt = 0; state.hp--; dirty = true;
+  if (state.hp <= 0) die();
+}
+function die() {
+  const lost = bagCount();
+  const bed = state.bed;
+  Object.assign(state, { inv: {}, hp: HP_MAX, food: 70, water: 70, map: bed.map, x: bed.x, y: bed.y, dir: "down" });
+  state.stats.deaths++;
+  dialog = null; mode = "dead"; fx.t = 0; fx.lost = lost; warned = ""; hurt = 0;
+  enterMap(); saveGame(); pushMe();
+}
+
+/* oggetti da raccogliere: stessi posti per tutti, nuovi ogni 6 minuti */
+const PICK_SLOT = 6 * 60000, FOUND = ["porcino", "porcino", "more", "more", "mela", "mela", "legna", "legna", "vuoto", "sasso"];
+let picks = [], pickSlot = -1;
+function placePicks() {
+  const d = currentMap, slot = Math.floor(serverNow() / PICK_SLOT);
+  picks = []; pickSlot = slot;
+  state.got = state.got.filter(k => k.startsWith(slot + ":"));
+  if (d.def.indoor) return;
+  const tiles = [...d.reach].filter(i => !d.warps.has(i) && ![G.ROAD, G.BRIDGE].includes(d.ground[i])).sort((a, b) => a - b);
+  const grass = tiles.filter(i => d.tall[i]), seed = d.id.length * 31 + d.id.charCodeAt(1) * 7 + slot % 100003;
+  for (let k = 0; k < 9; k++) {
+    const key = `${slot}:${d.id}:${k}`, list = k < 6 && grass.length ? grass : tiles;
+    const i = list[Math.floor(noise(seed, k, 91) * list.length)];
+    if (state.got.includes(key) || picks.some(p => p.i === i)) continue;
+    const item = noise(seed, k, 93) < 0.03 ? "moneta" : d.id === "ghiaie" && k > 5 ? "sasso" : FOUND[Math.floor(noise(seed, k, 92) * FOUND.length)];
+    picks.push({ i, x: i % d.def.w, y: Math.floor(i / d.def.w), item, key });
+  }
+}
+function pickUp() {
+  const i = idx(state.x, state.y), p = picks.find(q => q.i === i);
+  if (!p) return;
+  if (bagCount() >= BAG_MAX) { say("Zaino pieno!"); return; }
+  picks = picks.filter(q => q !== p); state.got.push(p.key);
+  give(p.item, 1); say("Hai trovato: " + ITEMS[p.item].name); dirty = true;
+}
+
+/* ---------- 9c. GIORNO, NOTTE E SONNO ---------- */
+const HALF = 30 * 60000, CYCLE = HALF * 2; // mezz'ora di giorno, mezz'ora di notte
+const live = { es: null, tree: Object.create(null), ready: false, retry: 0, first: true };
+const clockShift = () => { const c = live.tree.clock; return c && Number.isFinite(c.s) ? c.s : 0; };
+const worldTime = () => inWorld() ? serverNow() + clockShift() : state.clock;
+const phase = () => ((worldTime() % CYCLE) + CYCLE) % CYCLE;
+const isNight = () => phase() >= HALF;
+function darkness() { const p = phase(), f = 90000; return p >= HALF ? 1 : Math.max(0, 1 - p / f, (p - HALF + f) / f); }
+function clockText() { const m = Math.floor((6 + phase() / CYCLE * 24) * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(Math.floor(m % 60 / 10) * 10).padStart(2, "0"); }
+let sleeping = false, sleepTick = 0, skipping = false;
+function useBed() {
+  state.bed = { map: state.map, x: state.x, y: state.y }; saveGame();
+  if (!isNight()) { openDialog("", ["Il letto è comodissimo. Se muori, ripartirai da qui.", "Per dormire però bisogna aspettare la notte."]); return; }
+  sleeping = true; mode = "sleep"; fx.t = 0; sleepTick = 0; pushMe();
+}
+const awakeFriends = () => inWorld() ? [...net.peers.values()].filter(p => isOnline(p) && !p.z) : [];
+function wakeUp(morning) {
+  sleeping = false; mode = "fadein"; fx.t = 0;
+  if (morning) { state.food = Math.max(5, state.food - 8); state.water = Math.max(5, state.water - 8); say("Buongiorno!"); }
+  saveGame(); pushMe();
+}
+function updateSleep(dt) {
+  fx.t += dt; sleepTick += dt;
+  if (!isNight()) { wakeUp(true); return; }
+  if (fx.t < 2.2 || sleepTick < 0.7) return;
+  sleepTick = 0;
+  if (!inWorld()) { state.clock += CYCLE - phase(); return; }       // da solo: è subito mattina
+  if (!net.live || !live.ready || skipping || awakeFriends().length) return;
+  // tutti dormono: uno solo riesce a spostare l'orologio, le regole del database rifiutano gli altri
+  skipping = true;
+  api(state.me.world, "live/clock", "PUT", { s: Math.round(clockShift() + CYCLE - phase()), n: Math.floor(worldTime() / CYCLE) }).catch(() => {}).finally(() => { setTimeout(() => { skipping = false; }, 1500); });
+}
+
+/* ---------- 9d. SCAMBI TRA AMICI E CESTE DELLA BASE ---------- */
+const packBag = b => Object.keys(b).filter(k => b[k] > 0).map(k => k + ":" + b[k]).join(",");
+function unpackBag(s) {
+  const out = {};
+  if (typeof s === "string") for (const part of s.split(",").slice(0, 20)) {
+    const [id, n] = part.split(":"), q = Number(n);
+    if ((id === "eur" || hasItem(id)) && Number.isInteger(q) && q > 0 && q <= 999) out[id] = q;
+  }
+  return out;
+}
+const itemLabel = (id, n) => id === "eur" ? n + " €" : (n > 1 ? n + " x " : "") + ITEMS[id].name;
+const bagLabel = b => Object.keys(b).map(id => itemLabel(id, b[id])).join(", ") || "niente";
+function closeLive() { clearTimeout(live.retry); if (live.es) live.es.close(); Object.assign(live, { es: null, tree: Object.create(null), ready: false, first: true }); }
+function connectLive() {
+  closeLive();
+  if (!inWorld()) return;
+  const es = live.es = new EventSource(worldUrl(state.me.world, "live"));
+  const on = patch => e => {
+    if (live.es !== es) return;
+    try {
+      const m = JSON.parse(e.data), path = String(m.path).split("/").filter(Boolean), before = new Set(offers().map(o => o.id));
+      const keep = net.tree; net.tree = live.tree; applyChange(path, m.data, patch); live.tree = net.tree; net.tree = keep;
+      live.ready = true;
+      const fresh = offers().filter(o => !before.has(o.id));
+      if (fresh.length) say(live.first && fresh.length > 1 ? `Hai ${fresh.length} proposte di scambio` : fresh[0].name + (Object.keys(fresh[0].want).length ? " vuole scambiare!" : " ti ha fatto un regalo!"));
+      live.first = false;
+      settleTrades();
+      if (mode === "menu" && !document.querySelector('[data-view="trades"]').hidden) drawTrades();
+    } catch (err) {}
+  };
+  es.addEventListener("put", on(false)); es.addEventListener("patch", on(true));
+  const down = () => { if (live.es === es && es.readyState === 2) { live.ready = false; clearTimeout(live.retry); live.retry = setTimeout(connectLive, 8000); } };
+  es.addEventListener("error", down); es.addEventListener("cancel", () => { es.close(); down(); });
+}
+function readTrade(id) {
+  const v = live.tree.trades && live.tree.trades[id];
+  if (!isId(id) || !v || typeof v !== "object" || !isId(v.f) || !isId(v.to)) return null;
+  return { id, from: v.f, to: v.to, name: cleanName(v.n) || "Amico", give: unpackBag(v.g), want: unpackBag(v.w), st: v.st };
+}
+const allTrades = () => Object.keys(live.tree.trades || {}).map(readTrade).filter(Boolean);
+const offers = () => state.me ? allTrades().filter(t => t.to === state.me.id && t.st === 0) : [];
+// Gli oggetti offerti escono subito dallo zaino e restano "in viaggio" (state.out) finché l'amico non risponde
+let settling = false;
+async function settleTrades() {
+  if (settling || !inWorld() || !live.ready) return;
+  settling = true;
+  const world = state.me.world;
+  for (const id of Object.keys(state.out)) {
+    const o = state.out[id], t = readTrade(id);
+    if (o.world !== world || (t && t.st === 0)) continue;
+    if (!t && Date.now() - o.t < 120000) continue;
+    const back = unpackBag(t && t.st === 1 ? o.want : o.give);
+    delete state.out[id];
+    for (const k in back) give(k, back[k]);
+    saveGame();
+    say(t && t.st === 1 ? "Scambio riuscito!" : "Scambio annullato: oggetti restituiti");
+  }
+  for (const t of allTrades()) if (t.from === state.me.id && t.st > 0 && !state.out[t.id]) { try { await api(world, "live/trades/" + t.id, "DELETE"); } catch (e) {} }
+  settling = false;
+}
+async function sendOffer(to, giveBag, wantBag) {
+  const id = randomId(16), world = state.me.world;
+  for (const k in giveBag) if (have(k) < giveBag[k]) return "Non hai abbastanza oggetti.";
+  for (const k in giveBag) take(k, giveBag[k]);
+  state.out[id] = { world, give: packBag(giveBag), want: packBag(wantBag), t: Date.now() }; saveGame();
+  try { await api(world, "live/trades/" + id, "PUT", { f: state.me.id, to, n: state.me.name, g: packBag(giveBag), w: packBag(wantBag), st: 0, t: { ".sv": "timestamp" } }); return ""; }
+  catch (e) {
+    let there = null; try { there = await api(world, "live/trades/" + id); } catch (e2) { return "Connessione incerta: se la proposta non parte, gli oggetti tornano da soli."; }
+    if (there || !state.out[id]) return "";
+    delete state.out[id]; for (const k in giveBag) give(k, giveBag[k]); saveGame();
+    return "Proposta non inviata. Gli oggetti sono ancora tuoi.";
+  }
+}
+let answering = false;
+async function answerOffer(t, yes) {
+  if (answering) return "";
+  for (const k in t.want) if (yes && have(k) < t.want[k]) return "Non hai quello che chiede.";
+  answering = true;
+  const world = state.me.world, st = yes ? 1 : 2;
+  let ok = false, sure = true;
+  try { await api(world, "live/trades/" + t.id, "PATCH", { st }); ok = true; }
+  catch (e) { if (!/^HTTP 4/.test(e.message)) { try { const v = await api(world, "live/trades/" + t.id); ok = !!v && v.st === st; } catch (e2) { sure = false; } } }
+  if (ok && yes) { for (const k in t.want) take(k, t.want[k]); for (const k in t.give) give(k, t.give[k]); saveGame(); }
+  answering = false;
+  return ok ? "" : sure ? "Questa proposta non c'è più." : "Connessione persa. Riprova.";
+}
+async function cancelOffer(id) {
+  try { await api(state.me.world, "live/trades/" + id, "PATCH", { st: 3 }); return ""; } catch (e) { return "Non riesco ad annullarla: forse è già stata accettata."; }
+}
+
+/* ceste: "mia" è personale, "a" e "b" sono comuni (condivise se sei in un mondo) */
+const chestView = { id: "mia", list: [], busy: false };
+const CHESTS = { mia: "La tua cesta", a: "Cesta comune 1", b: "Cesta comune 2" };
+const sharedChest = () => chestView.id !== "mia" && inWorld();
+async function loadChest() {
+  if (!sharedChest()) { chestView.list = Object.keys(state.chests[chestView.id]).map(i => ({ key: i, i, q: state.chests[chestView.id][i], n: "" })); return true; }
+  try {
+    const all = await api(state.me.world, "chests/" + chestView.id) || {};
+    chestView.list = Object.keys(all).sort().map(key => ({ key, i: all[key].i, q: all[key].q, n: cleanName(all[key].n) })).filter(e => isId(e.key) && hasItem(e.i) && Number.isInteger(e.q) && e.q > 0 && e.q <= 999);
+    return true;
+  } catch (e) { return false; }
+}
+async function putInChest(id, n) {
+  if (!take(id, n)) return "";
+  if (!sharedChest()) { const c = state.chests[chestView.id]; c[id] = (c[id] || 0) + n; saveGame(); return ""; }
+  saveGame();
+  const key = Math.max(0, Math.round(serverNow())).toString(36).padStart(9, "0") + randomId(6), path = "chests/" + chestView.id + "/" + key;
+  try { await api(state.me.world, path, "PUT", { i: id, q: n, n: state.me.name }); return ""; }
+  catch (e) {
+    try { if (await api(state.me.world, path)) return ""; } catch (e2) {}
+    give(id, n); saveGame(); return "Non riesco a usare la cesta. L'oggetto è ancora nello zaino.";
+  }
+}
+async function takeFromChest(e) {
+  const room = BAG_MAX - bagCount();
+  if (room <= 0) return "Zaino pieno: libera un po' di posto.";
+  if (!sharedChest()) { const c = state.chests[chestView.id], n = Math.min(room, c[e.i] || 0); if (n) { give(e.i, n); if (!(c[e.i] -= n)) delete c[e.i]; saveGame(); } return ""; }
+  if (e.q > room) return "Non ci sta tutto: libera un po' di posto.";
+  // la cancellazione riesce a una sola persona: chi arriva secondo viene rifiutato dal database
+  try { await api(state.me.world, "chests/" + chestView.id + "/" + e.key, "DELETE"); } catch (err) { return /^HTTP 4/.test(err.message) ? "L'ha già preso qualcun altro." : "Connessione persa. Riprova."; }
+  give(e.i, e.q); saveGame(); return "";
+}
+
+/* ---------- 9e. TRENO ---------- */
+const STATIONS = { verdello: { x: 10, y: 25 }, terno: { x: 10, y: 19 }, treviglio: { x: 11, y: 21 } };
+function takeTrain(to) {
+  closeMenu(); saveGame();
+  trip = { map: to, x: STATIONS[to].x, y: STATIONS[to].y, dir: "down" }; mode = "ride"; fx.t = 0;
+}
+
+const TILE_ACTIONS = {
+  shop: id => openShop(id),
+  bed: () => useBed(),
+  chest: id => openChest(id),
+  train: () => { viewDirect = true; openMenu("train"); },
+  drink: text => {
+    const thirsty = state.water < 95;
+    state.water = 100; if (thirsty) state.hp = Math.min(HP_MAX, state.hp + 1); saveGame();
+    openDialog("", [text, thirsty ? "Hai bevuto fino a stare bene." : "Non hai più sete."]);
+  }
+};
 
 /* ---------- 10. MOVIMENTO E LOGICA DEL MONDO ---------- */
 const player = { px: 0, py: 0, moving: false, t: 0, dur: WALK_TIME, fromX: 0, fromY: 0, foot: 0, turn: 0, bump: 0 };
@@ -2069,7 +2608,7 @@ let trip = null;
 function travel(w) { trip = w; mode = "travel"; fx.t = 0; input.tap = null; }
 function enterMap() {
   applyMap(getMap(state.map));
-  placePlayer(); spawnNpcs(currentMap);
+  placePlayer(); spawnNpcs(currentMap); placePicks();
   train.wait = 4 + Math.random() * 10;
 }
 function placePlayer() {
@@ -2096,7 +2635,8 @@ function finishStep() {
   if (w) { travel(w); return; }
   const z = zoneName(state.x, state.y);
   if (z !== banner.text) banner = { text: z, t: 0 };
-  if (isTall(state.x, state.y)) {
+  pickUp();
+  if (ENCOUNTERS && isTall(state.x, state.y)) {
     if (grace > 0) grace--;
     else if (Math.random() < ENCOUNTER_RATE) startEncounter();
   }
@@ -2128,6 +2668,10 @@ function updatePlayer(dt) {
 }
 function updateWorld(dt) {
   state.stats.time += dt;
+  if (!inWorld()) state.clock += dt * 1000;
+  updateBody(dt);
+  if (mode !== "world") return;
+  if (Math.floor(serverNow() / PICK_SLOT) !== pickSlot) placePicks();
   updatePlayer(dt);
   if (dirty && (saveTimer += dt) > 1.5) saveGame();                 // salvataggio automatico
 }
@@ -2254,9 +2798,10 @@ function drawWorld(g, time) {
     else if (tall[idx(x, y)]) g.drawImage(tallTile, x * T, y * T);
   }
   drawTrain(g);
+  for (const p of picks) { const b = REDUCED ? 0 : Math.round(Math.sin(time * 3 + p.i)); g.drawImage(itemIcon(p.item), p.x * T, p.y * T - 2 + b); if (Math.floor(time * 2 + p.i) % 5 === 0) { R(g, "#fff", p.x * T + 12, p.y * T, 1, 3); R(g, "#fff", p.x * T + 11, p.y * T + 1, 3, 1); } }
 
   /* personaggi e oggetti in ordine di profondità */
-  const actors = npcs.map(n => ({ base: n.py + T - 1, draw: () => drawChar(g, n.look, n.px, n.py, n.dir, npcFrame(n)) }));
+  const actors = npcs.map(n => ({ base: n.py + T - 1, draw: () => drawNpc(g, n, time) }));
   const friends = peersHere();
   for (const p of friends) actors.push({ base: p.py + T - 2, draw: () => { drawChar(g, p.look, p.px, p.py, isOnline(p) ? p.dir : "down", p.frame, isOnline(p) ? 1 : 0.6); if (isTall(p.x, p.y)) g.drawImage(tallFront, p.x * T, p.y * T); } });
   actors.push({ base: player.py + T - 1, draw: () => {
@@ -2276,6 +2821,7 @@ function drawWorld(g, time) {
     else if (o.px + o.sprite.width > camX && o.px < camX + VW && o.base > camY && o.py < camY + VH) g.drawImage(o.sprite, o.px, o.py);
   }
   while (k < actors.length) actors[k++].draw();
+  drawNight(g, camX, camY);
   for (const p of friends) drawPeerLabel(g, p, time);
   for (const p of friends) drawBubble(g, p.id, p.px, p.py, true);
   if (state.me) drawBubble(g, state.me.id, player.px, player.py, false);
@@ -2321,10 +2867,13 @@ function render(time) {
   g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = false;
   const shown = mode === "menu" ? menuFrom : mode;
   if (shown === "battle") { drawBattle(g, time); drawToasts(g, 5); return; }
+  if (shown === "dead") { drawDead(g); return; }
+  if (shown === "ride") { drawRide(g, time); return; }
   drawWorld(g, time);
+  if (shown === "sleep") { drawSleep(g, time); drawToasts(g, 5); return; }
   if (shown === "title") drawTitle(g, time); else {
     const b = banner.t <= 2.6 ? 20 : 0, n = notice.t <= 2.6 && notice.text ? 20 : 0;
-    drawBanner(g, banner, 5); drawBanner(g, notice, 5 + b); drawToasts(g, 5 + b + n);
+    drawBanner(g, banner, 5); drawBanner(g, notice, 5 + b); drawToasts(g, 5 + b + n); drawHud(g, time);
   }
   if (shown === "dialog" && dialog) drawBox(g, dialog.speaker, dialog.pages[dialog.p], Math.floor(dialog.shown), dialog.shown >= pageLength(), time);
   if (shown === "travel") { g.globalAlpha = trip ? clamp(fx.t / 0.25, 0, 1) : clamp((0.6 - fx.t) / 0.3, 0, 1); R(g, "#10181a", 0, 0, VW, VH); g.globalAlpha = 1; }
@@ -2334,7 +2883,7 @@ function render(time) {
 
 /* ---------- 13. MENU ---------- */
 let menuFrom = "world";
-const TITLES = { main: "Menu", friends: "Gioca con gli amici", phrases: "Le mie frasi", chat: "Chat", map: "Mappa della provincia", export: "Esporta codice", import: "Importa codice", reset: "Nuova partita" };
+const TITLES = { main: "Menu", friends: "Gioca con gli amici", phrases: "Le mie frasi", chat: "Chat", bag: "Zaino", shop: "Negozio", chest: "Cesta", train: "Treno: dove vai?", trades: "Scambi", offer: "Nuovo scambio", map: "Mappa della provincia", export: "Esporta codice", import: "Importa codice", reset: "Nuova partita" };
 function setMsg(text, ok) { $("msg").textContent = text; $("msg").className = ok ? "ok" : "err"; }
 const NO_STORAGE = "Questo browser non permette di salvare. Usa \"Esporta codice\" per non perdere la partita.";
 function showView(v) {
@@ -2347,7 +2896,7 @@ function showView(v) {
     $("stMet").textContent = `${Object.keys(PEOPLE).filter(id => state.flags[id]).length} su ${Object.keys(PEOPLE).length}`;
     $("stTime").textContent = `${Math.floor(t / 3600)}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}`;
     $("stSteps").textContent = state.stats.steps.toLocaleString("it-IT");
-    $("stEnc").textContent = state.stats.encounters.toLocaleString("it-IT");
+    $("stEnc").textContent = state.money + " €";
     $("stSaved").textContent = hasSave && state.savedAt ? new Date(state.savedAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "mai";
     $("stWhere").textContent = remote.write ? (remote.failed ? "online, in attesa" : "online") : storageOk ? "questo browser" : "non attivo";
     $("btnFriends").hidden = !ONLINE; $("btnPhrases").hidden = !inWorld();
@@ -2355,6 +2904,11 @@ function showView(v) {
   }
   $("menu").classList.toggle("top", v === "chat");
   if (v === "phrases") showPhrases();
+  if (v === "bag") drawBag();
+  if (v === "shop") drawShop();
+  if (v === "chest") { drawChest(); refreshChest(); }
+  if (v === "train") drawTickets();
+  if (v === "trades") drawTrades();
   if (v === "chat") { chat.key = ""; drawChat(); }
   if (v === "map") { mapTown = ""; mapKey = ""; refreshMap(); }
   if (v === "friends") { showFriends(); if (codeFrom(location.hash)) $("frCode").value = codeFrom(location.hash); }
@@ -2363,7 +2917,7 @@ function showView(v) {
 }
 const PLACES = { terno: [34, 30], presezzo: [112, 30], ghiaie: [112, 58], bonate: [112, 86], verdello: [176, 104], treviglio: [176, 138], caravaggio: [176, 168] };
 function drawWorldMap() {
-  const g = $("worldMap").getContext("2d"), here = state.map === "fourkings" ? "presezzo" : state.map, order = Object.keys(PLACES);
+  const g = $("worldMap").getContext("2d"), here = placeOf(state.map), order = Object.keys(PLACES);
   R(g, "#9ccf7c", 0, 0, 220, 190);
   for (let i = 0; i < 90; i++) R(g, i % 3 ? "#8bc06b" : "#5d9c4e", Math.floor(noise(i, 1) * 218), Math.floor(noise(i, 2) * 188), 2, 2);
   for (let y = 0; y < 190; y++) R(g, "#4b93c4", Math.round(142 + Math.sin(y * 0.06) * 5 - y * 0.12), y, 5, 1);  // Brembo
@@ -2385,11 +2939,11 @@ function drawWorldMap() {
 let mapTown = "", viewDirect = false, mapKey = "", mapTimer = 0;
 const townImages = {};
 const myLook = () => state.me ? state.me.look : "hero";
-const placeOf = id => id === "fourkings" ? "presezzo" : id;
+const placeOf = id => id === "fourkings" ? "presezzo" : id === "base" ? "verdello" : id;
 const sortedPeers = () => [...net.peers.values()].sort((a, b) => isOnline(b) - isOnline(a) || a.name.localeCompare(b.name));
 function whereIs(p) {
   const m = MAPS[p.map], zone = m.zone ? m.zone(p.x, p.y) : m.name;
-  return p.map === "fourkings" ? "FOUR KINGS, Presezzo" : zone === m.name ? zone : zone + ", " + m.name;
+  return MAPS[p.map].indoor ? MAPS[p.map].name + ", " + MAPS[placeOf(p.map)].name : zone === m.name ? zone : zone + ", " + m.name;
 }
 function townImage(id) {                                            // disegnata una volta sola, poi riusata
   if (townImages[id]) return townImages[id];
@@ -2452,13 +3006,16 @@ setInterval(() => {
   const on = inWorld() ? [...net.peers.values()].filter(isOnline).length : 0, text = on ? `Mappa (${on})` : "Mappa", news = unread(), label = news ? `Chat (${news})` : "Chat";
   $("btnMap").setAttribute("aria-label", on ? `Mappa, ${on} amici online` : "Mappa");
   $("btnChat").hidden = !inWorld();
+  const deals = offers().length, bagLabelText = deals ? `Zaino (${deals})` : "Zaino";
+  if ($("btnBag").textContent !== bagLabelText) $("btnBag").textContent = bagLabelText;
   if ($("btnChat").textContent !== label) $("btnChat").textContent = label;
   if ($("btnMap").textContent !== text) $("btnMap").textContent = text;
   if (mode === "menu" && !document.querySelector('[data-view="map"]').hidden) refreshMap();
 }, 500);
 function openMenu(view) {
   if (loading) return;
-  if (!["world", "dialog", "title"].includes(mode)) return;         // non durante un incontro
+  if (!["world", "dialog", "title", "sleep"].includes(mode)) return;         // non durante un incontro
+  if (performance.now() - lastA < 120) ghostUntil = performance.now() + 400;   // il tocco su A non deve premere anche il pannello appena aperto
   menuFrom = mode; mode = "menu"; releaseAll();
   if (menuFrom !== "title") saveGame();
   $("menu").hidden = false; showView(typeof view === "string" ? view : "main");
@@ -2467,7 +3024,7 @@ function openMenu(view) {
 }
 function closeMenu() { $("menu").hidden = true; mode = menuFrom; $("btnMenu").blur(); if (document.activeElement) document.activeElement.blur(); }
 function startFrom(newOne) {
-  state = newOne; dialog = null; enterMap(); if (ONLINE) connectWorld();
+  state = newOne; dialog = null; sleeping = false; warned = ""; enterMap(); if (ONLINE) connectWorld();
   menuFrom = "world"; saveGame(); showBanner();
 }
 async function copyCode() {
@@ -2486,6 +3043,10 @@ const ACTIONS = {
   friends: () => showView("friends"),
   phrases: () => showView("phrases"),
   savePhrases,
+  bag: () => showView("bag"),
+  trades: () => showView("trades"),
+  newOffer: startOffer,
+  sendOffer: submitOffer,
   ...friendActions,
   export: () => showView("export"),
   import: () => showView("import"),
@@ -2500,6 +3061,101 @@ const ACTIONS = {
   resetYes: () => { startFrom(Object.assign(newState(), { me: state.me })); closeMenu(); }
 };
 $("btnMenu").addEventListener("click", () => openMenu());
+/* --- zaino, negozi, ceste, treno, scambi --- */
+function iconCanvas(id) { const c = document.createElement("canvas"); c.width = c.height = 16; c.className = "ico"; c.getContext("2d").drawImage(itemIcon(id), 0, 0); return c; }
+function rowEl(icon, title, sub, buttons) {
+  const li = document.createElement("li"), t = document.createElement("div"), b = document.createElement("b");
+  li.className = "row"; if (icon) li.append(iconCanvas(icon));
+  b.textContent = title; t.append(b); if (sub) { const s = document.createElement("small"); s.textContent = sub; t.append(s); }
+  li.append(t);
+  for (const [label, fn, off] of buttons) { const x = document.createElement("button"); x.type = "button"; x.textContent = label; x.disabled = !!off; x.setAttribute("aria-label", label + ": " + title); x.addEventListener("click", fn); li.append(x); }
+  return li;
+}
+function fillList(id, rows, empty) { const u = $(id), top = u.scrollTop; u.textContent = ""; if (!rows.length) { const li = document.createElement("li"); li.textContent = empty; u.append(li); } else u.append(...rows); u.scrollTop = top; }
+const bagIds = () => Object.keys(ITEMS).filter(id => state.inv[id]);
+const hearts = n => String(n / 2).replace(".", ",");
+
+function drawBag() {
+  $("bagInfo").textContent = `${state.money} € - vita ${hearts(state.hp)} su 5 - fame ${Math.round(state.food)}% - sete ${Math.round(state.water)}% - oggetti ${bagCount()} su ${BAG_MAX}`;
+  fillList("bagList", bagIds().map(id => {
+    const it = ITEMS[id], eat = it.food || it.water;
+    const btns = []; if (eat) btns.push([(it.water || 0) > (it.food || 0) ? "Bevi" : "Mangia", () => { consume(id); drawBag(); setMsg(it.name + ": " + effectText(it) + ".", true); }]);
+    btns.push(["Butta", () => { take(id, 1); saveGame(); drawBag(); setMsg("Hai buttato: " + it.name + ".", true); }]);
+    return rowEl(id, `${it.name} x${state.inv[id]}`, effectText(it), btns);
+  }), "Zaino vuoto. Cerca nell'erba alta o passa dal FOUR KINGS.");
+  const n = offers().length; $("btnTrades").hidden = !inWorld(); $("btnTrades").textContent = n ? `Scambi con gli amici (${n})` : "Scambi con gli amici";
+}
+let shopId = "kings";
+function openShop(id) {
+  if (!SHOPS[id].night && isNight()) { openDialog("", [SHOPS[id].name + ": chiuso, riapre domattina.", "Il FOUR KINGS di Presezzo invece non chiude mai."]); return; }
+  shopId = id; viewDirect = true; openMenu("shop");
+}
+function drawShop() {
+  const s = SHOPS[shopId];
+  $("menuTitle").textContent = s.name; $("shopInfo").textContent = `Hai ${state.money} €. Zaino: ${bagCount()} su ${BAG_MAX}.`;
+  fillList("shopBuy", s.sells.map(id => rowEl(id, ITEMS[id].name, effectText(ITEMS[id]), [[ITEMS[id].buy + " €", () => {
+    if (bagCount() >= BAG_MAX) { setMsg("Zaino pieno.", false); return; }
+    if (!take("eur", ITEMS[id].buy)) { setMsg("Non hai abbastanza soldi.", false); return; }
+    give(id, 1); saveGame(); drawShop(); setMsg("Comprato: " + ITEMS[id].name + ".", true);
+  }, state.money < ITEMS[id].buy]])), "");
+  $("shopSellBox").hidden = !s.buys;
+  if (s.buys) fillList("shopSell", bagIds().filter(id => ITEMS[id].sell).map(id => rowEl(id, `${ITEMS[id].name} x${state.inv[id]}`, "", [[`+${ITEMS[id].sell} €`, () => {
+    if (!take(id, 1)) return; give("eur", ITEMS[id].sell); saveGame(); drawShop(); setMsg("Venduto: " + ITEMS[id].name + ".", true);
+  }]])), "Non hai niente da vendere. Nell'erba alta si trova sempre qualcosa.");
+}
+async function openChest(id) { chestView.id = id; chestView.list = []; viewDirect = true; openMenu("chest"); }
+async function refreshChest(msg) {
+  const ok = await loadChest(); if (document.querySelector('[data-view="chest"]').hidden) return;
+  drawChest(); if (msg) setMsg(msg, false); else if (!ok) setMsg("Non riesco ad aprire la cesta. Controlla la connessione.", false);
+}
+function drawChest() {
+  $("menuTitle").textContent = CHESTS[chestView.id];
+  $("chestInfo").textContent = chestView.id === "mia" ? "Solo tua. Quello che lasci qui non si perde se muori." : inWorld() ? "La usate tutti: chi arriva prima prende." : "Quando giocherai con gli amici sarà di tutti.";
+  const act = fn => async () => { if (chestView.busy) return; chestView.busy = true; const m = await fn(); chestView.busy = false; await refreshChest(m); };
+  fillList("chestList", chestView.list.map(e => rowEl(e.i, `${ITEMS[e.i].name} x${e.q}`, e.n ? "da " + e.n : "", [["Prendi", act(() => takeFromChest(e))]])), "La cesta è vuota.");
+  fillList("chestBag", bagIds().map(id => { const n = state.inv[id]; const b = [["Metti 1", act(() => putInChest(id, 1))]]; if (n > 1) b.push(["Tutti", act(() => putInChest(id, state.inv[id] || 0))]); return rowEl(id, `${ITEMS[id].name} x${n}`, "", b); }), "Zaino vuoto.");
+}
+function drawTickets() {
+  $("trainInfo").textContent = "Il treno è gratis: scegli dove andare.";
+  fillList("trainList", Object.keys(STATIONS).filter(id => id !== state.map).map(id => rowEl("", MAPS[id].name, "Parte subito. Incredibile.", [["Sali", () => takeTrain(id)]])), "");
+}
+/* scambi */
+let draft = { give: {}, to: "" };
+function drawTrades() {
+  fillList("trIn", offers().map(t => rowEl("", t.name + (Object.keys(t.want).length ? " propone uno scambio" : " ti fa un regalo"), "Ti dà: " + bagLabel(t.give) + (Object.keys(t.want).length ? ". Vuole: " + bagLabel(t.want) : ""), [
+    ["Accetta", async () => { const m = await answerOffer(t, true); drawTrades(); setMsg(m || "Fatto! Gli oggetti sono nel tuo zaino.", !m); }], ["Rifiuta", async () => { const m = await answerOffer(t, false); drawTrades(); setMsg(m || "Proposta rifiutata.", !m); }]])), "Nessuna proposta per te.");
+  const mine = allTrades().filter(t => t.from === state.me.id && t.st === 0);
+  $("trOutBox").hidden = !mine.length;
+  fillList("trOut", mine.map(t => { const p = net.peers.get(t.to); return rowEl("", "A " + (p ? p.name : "un amico"), "Dai: " + bagLabel(t.give) + ". Vuoi: " + bagLabel(t.want), [["Annulla", async () => { const m = await cancelOffer(t.id); setMsg(m || "Proposta annullata.", !m); }]]); }), "");
+}
+function startOffer() {
+  draft = { give: {} };
+  const sel = $("trTo"); sel.textContent = "";
+  for (const p of sortedPeers()) { const o = document.createElement("option"); o.value = p.id; o.textContent = p.name + (isOnline(p) ? " (online)" : ""); sel.append(o); }
+  const w = $("trWant"); w.textContent = ""; const none = document.createElement("option"); none.value = ""; none.textContent = "Niente, è un regalo"; w.append(none);
+  for (const id of ["eur", ...Object.keys(ITEMS)]) { const o = document.createElement("option"); o.value = id; o.textContent = id === "eur" ? "Soldi (€)" : ITEMS[id].name; w.append(o); }
+  $("trQty").value = "1"; showView("offer"); drawOffer();
+  if (!sel.options.length) setMsg("Nel tuo mondo non c'è ancora nessun altro.", false);
+}
+function drawOffer() {
+  const step = (id, d) => () => { const n = clamp((draft.give[id] || 0) + d, 0, have(id)); if (n) draft.give[id] = n; else delete draft.give[id]; drawOffer(); };
+  fillList("trGive", ["eur", ...bagIds()].filter(id => have(id) > 0).map(id => rowEl(id === "eur" ? "" : id, id === "eur" ? "Soldi (€)" : ITEMS[id].name, `Dai ${draft.give[id] || 0} su ${have(id)}`, [["-", step(id, -1), !draft.give[id]], ["+", step(id, 1), (draft.give[id] || 0) >= have(id)]])), "Non hai niente da dare.");
+  $("trQtyBox").hidden = !$("trWant").value;
+}
+async function submitOffer() {
+  const to = $("trTo").value, id = $("trWant").value, q = Math.floor(Number($("trQty").value));
+  if (!to) { setMsg("Scegli un amico.", false); return; }
+  if (id && !(q >= 1 && q <= 999)) { setMsg("Scrivi quanti ne vuoi.", false); return; }
+  if (!Object.keys(draft.give).length && !id) { setMsg("Scegli almeno un oggetto.", false); return; }
+  setMsg("Invio...", true);
+  const m = await sendOffer(to, { ...draft.give }, id ? { [id]: q } : {});
+  if (m) { drawOffer(); setMsg(m, false); return; }
+  showView("trades"); setMsg("Proposta inviata. Gli oggetti sono in viaggio.", true);
+}
+$("trWant").addEventListener("change", drawOffer);
+$("btnBag").addEventListener("click", () => { viewDirect = true; openMenu("bag"); });
+
+$("menu").addEventListener("click", e => { if (performance.now() < ghostUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
 $("menu").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) ACTIONS[b.dataset.act](b); });
 $("btnMap").addEventListener("click", () => { viewDirect = true; openMenu("map"); });
 
@@ -2510,6 +3166,8 @@ function update(dt) {
   if (mode === "world" || mode === "dialog") moveNpcs(dt, mode === "world");
   if (mode === "world") updateWorld(dt);
   else if (mode === "dialog") dialog.shown += dt * TEXT_SPEED * (input.b ? 2 : 1);
+  else if (mode === "sleep") updateSleep(dt);
+  else if (mode === "ride") { fx.t += dt; if (fx.t > 3.2) { mode = "travel"; fx.t = 0.28; } }
   else if (mode !== "title") updateFx(dt);
 }
 let last = 0;
