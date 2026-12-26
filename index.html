@@ -1,0 +1,2290 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1c3a2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Bergamo RPG</title>
+<meta name="claude:search" content="Videogioco RPG 2D in pixel art con visuale dall'alto, stile console portatile classica, in italiano. Si cammina tra sette paesi della provincia di Bergamo, si parla con i personaggi, si entra in un negozio e si incontrano creature nell'erba alta. Comandi touch con croce direzionale e tasti A e B, pensato per smartphone in verticale, con salvataggio ed esportazione del codice.">
+<style>
+  :root {
+    --shell: #1c3a2c;
+    --shell-hi: #2c5440;
+    --shell-lo: #10241b;
+    --cream: #f6ecd2;
+    --ink: #22302a;
+    --brick: #b9472f;
+    --ochre: #e0a63c;
+    --font: ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body {
+    height: 100%; overflow: hidden; background: var(--shell-lo); color: var(--cream);
+    font-family: var(--font); overscroll-behavior: none; position: fixed; inset: 0; width: 100%;
+  }
+  #app {
+    position: relative; height: 100vh; height: 100dvh; max-width: 520px; margin: 0 auto;
+    display: grid; grid-template: "screen screen" 52% "dpad ab" 1fr "bar bar" auto / 1fr 1fr;
+    background: var(--shell);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
+  }
+  #screen { grid-area: screen; position: relative; overflow: hidden; background: #000; border-bottom: 4px solid var(--shell-lo); min-height: 0; }
+  #game { display: block; image-rendering: pixelated; image-rendering: crisp-edges; image-rendering: pixelated; }
+
+  .zone { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; touch-action: none; }
+  #zoneDpad { grid-area: dpad; }
+  #zoneAB { grid-area: ab; }
+
+  /* D-pad: un solo elemento sensibile, così il pollice può scivolare tra le direzioni */
+  #dpad { position: relative; width: min(43vw, 27vh, 190px); aspect-ratio: 1; touch-action: none; cursor: pointer; }
+  #dpad i { position: absolute; background: var(--cream); }
+  #dpad .v { left: 33.5%; width: 33%; top: 0; bottom: 0; border-radius: 12px; box-shadow: 0 5px 0 var(--shell-lo); }
+  #dpad .h { top: 33.5%; height: 33%; left: 0; right: 0; border-radius: 12px; box-shadow: 0 5px 0 var(--shell-lo); }
+  #dpad .c { left: 33.5%; top: 33.5%; width: 33%; height: 33%; }
+  #dpad b { position: absolute; width: 0; height: 0; border: 9px solid transparent; }
+  #dpad b.up    { left: calc(50% - 9px); top: 6%;    border-bottom-color: #9a8f74; border-top-width: 0; }
+  #dpad b.down  { left: calc(50% - 9px); bottom: 6%; border-top-color: #9a8f74; border-bottom-width: 0; }
+  #dpad b.left  { top: calc(50% - 9px);  left: 6%;   border-right-color: #9a8f74; border-left-width: 0; }
+  #dpad b.right { top: calc(50% - 9px);  right: 6%;  border-left-color: #9a8f74; border-right-width: 0; }
+  #dpad[data-dir="up"] b.up { border-bottom-color: var(--brick); }
+  #dpad[data-dir="down"] b.down { border-top-color: var(--brick); }
+  #dpad[data-dir="left"] b.left { border-right-color: var(--brick); }
+  #dpad[data-dir="right"] b.right { border-left-color: var(--brick); }
+
+  #ab { position: relative; width: min(43vw, 27vh, 190px); aspect-ratio: 1; }
+  .round {
+    position: absolute; width: 47%; aspect-ratio: 1; border-radius: 50%; border: 0; padding: 0;
+    font: 700 26px/1 var(--font); color: #fff; touch-action: none; cursor: pointer;
+  }
+  #btnA { right: 0; top: 10%; background: var(--brick); box-shadow: 0 6px 0 #7b2919; }
+  #btnB { left: 0; bottom: 10%; background: var(--ochre); color: var(--ink); box-shadow: 0 6px 0 #97691a; }
+  .round.on { transform: translateY(4px); box-shadow: 0 2px 0 #0006 !important; }
+
+  #bar { grid-area: bar; display: flex; justify-content: center; padding: 0 12px 14px; }
+  #btnMenu {
+    font: 700 14px/1 var(--font); color: var(--cream); background: var(--shell-hi); border: 0; border-radius: 10px;
+    min-height: 44px; padding: 0 22px; box-shadow: 0 4px 0 var(--shell-lo); cursor: pointer; touch-action: manipulation;
+  }
+
+  /* Menu */
+  #menu {
+    position: absolute; inset: 0; z-index: 5; background: #0b1711cc; display: flex; align-items: center; justify-content: center;
+    padding: 16px; touch-action: auto;
+  }
+  #panel {
+    width: 100%; max-width: 400px; max-height: 100%; overflow: auto; background: var(--cream); color: var(--ink);
+    border: 4px solid var(--ink); border-radius: 10px; box-shadow: inset 0 0 0 3px #d9c89c; padding: 18px 16px 16px;
+  }
+  #panel h2 { font-size: 19px; margin-bottom: 12px; }
+  #panel p { font-size: 14px; line-height: 1.45; margin-bottom: 12px; }
+  #panel dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 14px; margin-bottom: 14px; }
+  #panel dt { color: #6b6248; }
+  #panel dd { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .mbtn {
+    display: block; width: 100%; min-height: 44px; margin-top: 7px; padding: 8px 12px; text-align: left; cursor: pointer;
+    font: 700 15px/1.2 var(--font); color: var(--ink); background: #eadbb2; border: 2px solid var(--ink); border-radius: 8px;
+  }
+  .mbtn:active { background: #dcc88f; }
+  .mbtn.main { background: var(--shell); color: var(--cream); }
+  .mbtn.danger { background: var(--brick); color: #fff; }
+  #panel label, .lab { display: block; font-size: 14px; font-weight: 700; margin: 12px 0 5px; }
+  #panel input, #panel select { width: 100%; min-height: 44px; padding: 8px 10px; font: 16px var(--font); color: var(--ink); background: #fffaf0; border: 2px solid var(--ink); border-radius: 8px; -webkit-user-select: text; user-select: text; }
+  #panel ul { list-style: none; padding: 0; font-size: 14px; line-height: 1.6; max-height: 150px; overflow: auto; }
+  .look { display: flex; gap: 8px; align-items: stretch; margin-bottom: 4px; }
+  .look .mbtn { width: 48px; margin: 0; text-align: center; flex: none; }
+  .look canvas { flex: 1; min-width: 0; height: 76px; object-fit: contain; image-rendering: pixelated; background: #9ccf7c; border: 2px solid var(--ink); border-radius: 8px; }
+  #worldMap { display: block; width: 100%; image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 8px; }
+  #panel textarea {
+    width: 100%; height: 118px; resize: none; padding: 10px; font: 16px/1.35 var(--font); color: var(--ink);
+    background: #fffaf0; border: 2px solid var(--ink); border-radius: 8px; word-break: break-all;
+    -webkit-user-select: text; user-select: text; touch-action: auto;
+  }
+  #msg { min-height: 20px; margin: 10px 0 0 !important; font-weight: 700; }
+  #msg.err { color: #9c2f1a; }
+  #msg.ok { color: #22643f; }
+  :focus-visible { outline: 3px solid var(--ochre); outline-offset: 2px; }
+
+  /* Telefono in orizzontale: comandi ai lati */
+  @media (orientation: landscape) and (max-height: 520px) {
+    #app { max-width: none; grid-template: "dpad screen ab" 1fr "bar screen ab2" auto / 1fr minmax(0, 56vw) 1fr; }
+    #screen { border: 0; }
+    #dpad, #ab { width: min(19vw, 46vh, 170px); }
+    #bar { padding: 0 6px 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen"><canvas id="game" role="img" aria-label="Schermo di gioco"></canvas></div>
+  <div class="zone" id="zoneDpad">
+    <div id="dpad" aria-label="Croce direzionale">
+      <i class="v"></i><i class="h"></i><i class="c"></i>
+      <b class="up"></b><b class="down"></b><b class="left"></b><b class="right"></b>
+    </div>
+  </div>
+  <div class="zone" id="zoneAB">
+    <div id="ab">
+      <button class="round" id="btnB" type="button" aria-label="Tasto B: corri o annulla">B</button>
+      <button class="round" id="btnA" type="button" aria-label="Tasto A: parla o conferma">A</button>
+    </div>
+  </div>
+  <div id="bar"><button id="btnMenu" type="button">Menu / Salva</button></div>
+
+  <div id="menu" hidden>
+    <div id="panel" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+      <h2 id="menuTitle">Menu</h2>
+
+      <div data-view="main">
+        <dl>
+          <dt>Luogo</dt><dd id="stPlace"></dd>
+          <dt>Tempo di gioco</dt><dd id="stTime"></dd>
+          <dt>Passi</dt><dd id="stSteps"></dd>
+          <dt>Selvatici incontrati</dt><dd id="stEnc"></dd>
+          <dt>Persone conosciute</dt><dd id="stMet"></dd>
+          <dt>Ultimo salvataggio</dt><dd id="stSaved"></dd>
+          <dt>Dove</dt><dd id="stWhere"></dd>
+        </dl>
+        <button class="mbtn main" type="button" data-act="close">Continua a giocare</button>
+        <button class="mbtn" type="button" data-act="friends" id="btnFriends" hidden>Gioca con gli amici</button>
+        <button class="mbtn" type="button" data-act="map">Mappa della provincia</button>
+        <button class="mbtn" type="button" data-act="save">Salva adesso</button>
+        <button class="mbtn" type="button" data-act="export">Esporta codice</button>
+        <button class="mbtn" type="button" data-act="import">Importa codice</button>
+        <button class="mbtn" type="button" data-act="reset">Nuova partita</button>
+      </div>
+
+      <div data-view="friends" hidden>
+        <div id="frOut">
+          <label for="frName">Il tuo soprannome</label>
+          <input id="frName" type="text" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false">
+          <span class="lab" id="lookLab">Il tuo personaggio</span>
+          <div class="look" role="group" aria-labelledby="lookLab">
+            <button class="mbtn" type="button" data-act="lookPrev" aria-label="Personaggio precedente">&lt;</button>
+            <canvas id="lookView" width="64" height="28" role="img" aria-label="Anteprima del personaggio"></canvas>
+            <button class="mbtn" type="button" data-act="lookNext" aria-label="Personaggio successivo">&gt;</button>
+          </div>
+          <button class="mbtn main" type="button" data-act="create">Crea un mondo nuovo</button>
+          <label for="frCode">Oppure entra in quello di un amico</label>
+          <input id="frCode" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Incolla qui l'invito">
+          <button class="mbtn" type="button" data-act="join">Entra nel mondo</button>
+        </div>
+        <div id="frClaim" hidden>
+          <p id="frClaimText"></p>
+          <button class="mbtn main" type="button" data-act="claimYes">Sì, sono io</button>
+          <button class="mbtn" type="button" data-act="claimNo">No, è un altro</button>
+        </div>
+        <div id="frIn" hidden>
+          <ul id="frList"></ul>
+          <label for="frLink">Invito da mandare agli amici</label>
+          <input id="frLink" type="text" readonly>
+          <button class="mbtn main" type="button" data-act="invite">Copia invito</button>
+          <label for="frPhrase">Cosa dici a chi ti parla</label>
+          <select id="frPhrase"></select>
+          <button class="mbtn" type="button" data-act="leave">Esci dal mondo</button>
+        </div>
+        <button class="mbtn" type="button" data-act="main">Indietro</button>
+      </div>
+
+      <div data-view="map" hidden>
+        <canvas id="worldMap" width="220" height="190" role="img" aria-label="Terno d'Isola, Presezzo, Ghiaie, Bonate Sotto, Verdello, Treviglio e Caravaggio, collegati in quest'ordine"></canvas>
+        <button class="mbtn main" type="button" data-act="main">Indietro</button>
+      </div>
+
+      <div data-view="export" hidden>
+        <p>Copia questo codice e incollalo in "Importa codice" sull'altro dispositivo. Contiene la tua partita: non darlo ad altri.</p>
+        <textarea id="outCode" readonly aria-label="Codice di salvataggio"></textarea>
+        <button class="mbtn main" type="button" data-act="copy">Copia codice</button>
+        <button class="mbtn" type="button" data-act="main">Indietro</button>
+      </div>
+
+      <div data-view="import" hidden>
+        <p>Incolla qui il codice. La partita su questo dispositivo verrà sostituita.</p>
+        <textarea id="inCode" aria-label="Incolla il codice di salvataggio" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="VRD1..."></textarea>
+        <button class="mbtn main" type="button" data-act="load">Carica partita</button>
+        <button class="mbtn" type="button" data-act="main">Indietro</button>
+      </div>
+
+      <div data-view="reset" hidden>
+        <p>Ricominciare da capo? La partita attuale verrà cancellata. Se vuoi conservarla, esporta prima il codice.</p>
+        <button class="mbtn danger" type="button" data-act="resetYes">Cancella e ricomincia</button>
+        <button class="mbtn" type="button" data-act="main">Indietro</button>
+      </div>
+
+      <p id="msg" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   BERGAMO RPG - FASE 3: salvataggio online e mondo condiviso
+   Indice dei moduli:
+     1. Costanti e utilità
+     2. Font a pixel
+     3. Mappa (terreno, collisioni, oggetti) e 3b. gli altri paesi
+     4. Grafica: terreno
+     5. Grafica: edifici e arredi
+     6. Grafica: personaggi e 6b. chi sono e cosa dicono
+     7. Stato della partita e salvataggio
+     7b. Online: salvataggio e amici
+     8. Input (touch + tastiera)
+     9. Dialoghi e interazioni
+    10. Movimento e logica del mondo
+    11. Incontri
+    12. Rendering
+    13. Menu
+    14. Avvio e ciclo principale
+   ===================================================================== */
+
+/* ---------- 1. COSTANTI E UTILITÀ ---------- */
+const T = 16;                 // lato di una casella in pixel
+let MAP_W = 54, MAP_H = 41;   // dimensioni della mappa attuale, in caselle
+const WALK_TIME = 0.25;       // secondi per casella camminando
+const RUN_TIME = 0.14;        // secondi per casella correndo (B premuto)
+const TURN_TIME = 0.09;       // tocco breve = girati senza muoverti
+const ENCOUNTER_RATE = 0.13;  // probabilità per passo nell'erba alta
+const ENCOUNTER_GRACE = 5;    // passi minimi tra due incontri
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const OPPOSITE = { up: "down", down: "up", left: "right", right: "left" };
+const REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const idx = (x, y) => y * MAP_W + x;
+const inMap = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;
+
+// Pseudo-casuale fisso: stessa casella = stesso dettaglio grafico, sempre
+function noise(x, y, s = 0) {
+  let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function makeCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  return [c, g];
+}
+function R(g, color, x, y, w = 1, h = 1) { g.fillStyle = color; g.fillRect(x, y, w, h); }
+// Cerchio/ellisse a pixel pieni, senza antialiasing
+function blob(g, color, cx, cy, rx, ry = rx) {
+  g.fillStyle = color;
+  for (let y = -Math.floor(ry); y <= Math.floor(ry); y++) {
+    const w = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (y * y) / ((ry + 0.5) * (ry + 0.5)))));
+    g.fillRect(cx - w, cy + y, w * 2 + 1, 1);
+  }
+}
+
+/* ---------- 2. FONT A PIXEL ---------- */
+// Ogni lettera = 5 colonne; ogni byte è una colonna (bit basso = pixel in alto)
+const FONT_SRC = {
+  "!":"00005F0000",'"':"0007000700","#":"147F147F14","%":"2313086462","&":"3649562050","'":"0000070000",
+  "(":"001C224100",")":"0041221C00","*":"2A1C7F1C2A","+":"08083E0808",",":"00A0600000","-":"0008080800",
+  ".":"0060600000","/":"2010080402","0":"3E5149453E","1":"00427F4000","2":"4261514946","3":"2141454B31",
+  "4":"1814127F10","5":"2745454539","6":"3C4A494930","7":"0171090503","8":"3649494936","9":"064949291E",
+  ":":"0036360000",";":"0056360000","=":"1414141414","?":"0201510906","<":"0814224100",">":"0041221408",
+  A:"7E1111117E",B:"7F49494936",C:"3E41414122",D:"7F4141221C",E:"7F49494941",F:"7F09090901",G:"3E4149497A",
+  H:"7F0808087F",I:"00417F4100",J:"2040413F01",K:"7F08142241",L:"7F40404040",M:"7F020C027F",N:"7F0408107F",
+  O:"3E4141413E",P:"7F09090906",Q:"3E4151215E",R:"7F09192946",S:"4649494931",T:"01017F0101",U:"3F4040403F",
+  V:"1F2040201F",W:"3F4038403F",X:"6314081463",Y:"0708700807",Z:"6151494543",
+  a:"2054545478",b:"7F48444438",c:"3844444420",d:"384444487F",e:"3854545418",f:"087E090102",g:"18A4A4A47C",
+  h:"7F08040478",i:"00447D4000",j:"4080847D00",k:"7F10284400",l:"00417F4000",m:"7C04180478",n:"7C08040478",
+  o:"3844444438",p:"FC24242418",q:"18242418FC",r:"7C08040408",s:"4854545420",t:"043F444020",u:"3C4040207C",
+  v:"1C2040201C",w:"3C4030403C",x:"4428102844",y:"1CA0A0A07C",z:"4464544C44","\u0131":"00447C4000"
+};
+const ACCENTS = { "à":["a",0],"è":["e",0],"é":["e",1],"ì":["\u0131",0],"ò":["o",0],"ù":["u",0],
+                  "À":["A",0],"È":["E",0],"É":["E",1],"Ì":["I",0],"Ò":["O",0],"Ù":["U",0] };
+const GLYPHS = {};
+(function buildFont() {
+  const decode = ch => {
+    const src = FONT_SRC[ch], cols = [];
+    for (let i = 0; i < 10; i += 2) cols.push(parseInt(src.substr(i, 2), 16));
+    while (cols[0] === 0) cols.shift();
+    while (cols[cols.length - 1] === 0) cols.pop();
+    const px = [];
+    cols.forEach((b, x) => { for (let y = 0; y < 8; y++) if (b >> y & 1) px.push([x, y]); });
+    return { w: cols.length, px };
+  };
+  for (const ch in FONT_SRC) GLYPHS[ch] = decode(ch);
+  for (const ch in ACCENTS) {
+    const [base, acute] = ACCENTS[ch], g = GLYPHS[base], upper = base === base.toUpperCase() && base !== "\u0131";
+    const mid = Math.floor(g.w / 2), top = upper ? -3 : -1;
+    const mark = acute ? [[mid + 1, top], [mid, top + 1]] : [[mid - 1, top], [mid, top + 1]];
+    GLYPHS[ch] = { w: g.w, px: g.px.concat(mark) };
+  }
+  GLYPHS[" "] = { w: 3, px: [] };
+})();
+const glyph = ch => GLYPHS[ch] || GLYPHS["?"];
+function textWidth(s) { let w = 0; for (const ch of s) w += glyph(ch).w + 1; return Math.max(0, w - 1); }
+function drawText(g, s, x, y, color) {
+  g.fillStyle = color;
+  for (const ch of s) {
+    const gl = glyph(ch);
+    for (const [px, py] of gl.px) g.fillRect(x + px, y + py, 1, 1);
+    x += gl.w + 1;
+  }
+}
+function wrapText(s, maxW) {
+  const lines = []; let line = "";
+  for (const word of s.split(" ")) {
+    const test = line ? line + " " + word : word;
+    if (textWidth(test) > maxW && line) { lines.push(line); line = word; } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/* ---------- 3. MAPPA ---------- */
+const G = { GRASS: 0, ROAD: 1, PIAZZA: 2, PATH: 3, WATER: 4, PLATFORM: 5, RAIL: 6, BRIDGE: 7, PAVE: 8, FLOOR: 9, WALL: 10, MAT: 11 };
+// Dati della mappa attuale: cambiano quando si entra in un altro paese
+let ground, solid, tall;       // terreno, caselle bloccate, erba alta
+let objects;                   // tutto ciò che ha altezza, ordinato per profondità
+let talkTiles;                 // casella -> testo che si legge con A
+let warps;                     // casella -> passaggio verso un'altra mappa
+let counters;                  // banconi: ci si parla attraverso
+const SPAWN = { map: "verdello", x: 34, y: 24, dir: "down" };
+
+function fillGround(type, x, y, w, h) {
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (inMap(i, j)) ground[idx(i, j)] = type;
+}
+function setSolid(x, y, w = 1, h = 1) {
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (inMap(i, j)) solid[idx(i, j)] = 1;
+}
+function setTalk(x, y, ...pages) { talkTiles.set(idx(x, y), pages); }
+// base = riga di pixel su cui l'oggetto poggia: decide chi sta davanti e chi dietro
+function addObject(sprite, px, py, base, extra) { objects.push(Object.assign({ sprite, px, py, base }, extra)); }
+
+// Edificio: occupa w x h caselle; "rise" = pixel che sporgono sopra l'area occupata
+function addBuilding(x, y, w, h, paint, rise = 0) {
+  const [c, g] = makeCanvas(w * T, h * T + rise);
+  paint(g, w * T, h * T + rise);
+  setSolid(x, y, w, h);
+  if (rise) setSolid(x, y - Math.ceil(rise / T), w, Math.ceil(rise / T));
+  addObject(c, x * T, y * T - rise, (y + h) * T);
+}
+function addProp(x, y, sprite, w = 1) {
+  setSolid(x, y, w, 1);
+  addObject(sprite, x * T + Math.floor((w * T - sprite.width) / 2), (y + 1) * T - sprite.height, (y + 1) * T);
+}
+function canPlant(x, y) {
+  return inMap(x, y) && !solid[idx(x, y)] && ground[idx(x, y)] === G.GRASS;
+}
+function addTree(x, y, kind = 0) {
+  if (!canPlant(x, y)) return;
+  tall[idx(x, y)] = 0;
+  addProp(x, y, SPR.trees[kind]);
+}
+
+const SPR = {};
+
+function buildVerdello() {
+  /* --- strade e pavimentazioni --- */
+  fillGround(G.RAIL, 1, 0, 3, MAP_H);          // tre binari
+  fillGround(G.PLATFORM, 4, 14, 2, 20);        // banchina
+  fillGround(G.PAVE, 24, 3, 1, 36);            // marciapiedi
+  fillGround(G.PAVE, 27, 18, 1, 19);
+  fillGround(G.PAVE, 44, 18, 1, 19);
+  fillGround(G.PAVE, 47, 3, 1, 36);
+  fillGround(G.PAVE, 6, 25, 9, 1);             // davanti alla stazione
+  fillGround(G.ROAD, 25, 0, 2, MAP_H);         // Via Castello: nord Bonate Sotto, sud Treviglio
+  fillGround(G.ROAD, 45, 3, 2, 36);            // Via Cavour
+  fillGround(G.ROAD, 25, 5, 22, 2);
+  fillGround(G.ROAD, 25, 37, 22, 2);
+  fillGround(G.ROAD, 6, 26, 46, 2);            // Viale Marconi, dalla stazione al centro
+  fillGround(G.PIAZZA, 28, 18, 16, 8);         // Piazza Monsignor Grassi
+  for (const [x, y, w] of [[27,12,4],[20,10,4],[20,18,4],[20,24,4],[20,34,4],[48,12,4],[48,18,4],[48,24,4],[48,34,4]])
+    fillGround(G.PATH, x, y, w, 1);            // vialetti delle case
+  fillGround(G.PATH, 16, 19, 1, 7);            // sentiero verso il campo
+  /* --- roggia (canale irriguo) con ponticello --- */
+  fillGround(G.WATER, 4, 11, 15, 1);
+  fillGround(G.WATER, 18, 0, 1, 12);
+  fillGround(G.BRIDGE, 12, 11, 2, 1);
+  /* --- parco del municipio --- */
+  fillGround(G.PATH, 30, 28, 1, 6);
+  fillGround(G.PATH, 30, 33, 12, 1);
+  fillGround(G.PATH, 35, 33, 1, 4);
+
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    const t = ground[idx(x, y)];
+    if (t === G.WATER || t === G.RAIL) setSolid(x, y);
+  }
+
+  /* --- erba alta verso la stazione --- */
+  addField(7, 12, 11, 7);
+  addField(6, 3, 11, 7);
+  addField(7, 30, 12, 8);
+
+  /* --- edifici principali --- */
+  addBuilding(32, 9, 8, 9, paintChurch);
+  addBuilding(40, 9, 2, 9, paintBellTower, 32);
+  addBuilding(7, 20, 7, 5, (g, W, H) => paintStation(g, W, H));
+  addBuilding(32, 29, 7, 4, paintTownHall, 0);
+  addBuilding(40, 29, 2, 4, paintWatchTower);
+
+  /* --- case --- */
+  const houses = [
+    [27, 14, 4, "#e2b45c", "#3f7350", ""], [27, 8, 4, "#d98b62", "#3d5f7d", ""],
+    [42, 14, 3, "#e9d9b0", "#8a3a2a", "BAR"],
+    [20, 14, 4, "#e7cf9a", "#3f7350", ""], [20, 20, 4, "#cf7f5c", "#4b6a52", ""], [20, 6, 4, "#dcc07c", "#7a4a35", ""],
+    [48, 8, 4, "#d9a45a", "#3f7350", ""], [48, 14, 4, "#ead9b4", "#3d5f7d", ""], [48, 20, 4, "#d88e6c", "#3f7350", "PANE"],
+    [20, 30, 4, "#e2b45c", "#7a4a35", ""], [48, 30, 4, "#e7cf9a", "#4b6a52", ""]
+  ];
+  const doorLines = [
+    ["La porta è chiusa. Da dentro arriva un profumo di polenta."],
+    ["Non risponde nessuno. Saranno fuori in bicicletta."],
+    ["Sul campanello c'è scritto: \"Suonare forte, la nonna è sorda\"."],
+    ["È chiuso a chiave."]
+  ];
+  houses.forEach(([x, y, w, wall, shutter, sign], i) => {
+    addBuilding(x, y, w, 4, (g, W, H) => paintHouse(g, W, H, wall, shutter, sign, i));
+    const dx = x + Math.floor((w - 1) / 2) + (w === 3 ? 0 : i % 2);
+    setTalk(dx, y + 3, ...(sign === "BAR" ? ["Il bar è chiuso. \"Torno subito\", dice il cartello. È lì da martedì."]
+      : sign === "PANE" ? ["Il panificio apre alle 5 del mattino. Adesso il pane è già finito."] : doorLines[i % 4]));
+  });
+
+  /* --- arredi della piazza --- */
+  setSolid(35, 21, 2, 2);
+  addObject(null, 35 * T, 21 * T, 23 * T, { draw: drawFountain });
+  setTalk(35, 21, "L'acqua della fontana è freschissima.");
+  setTalk(36, 21, "L'acqua della fontana è freschissima.");
+  setTalk(35, 22, "L'acqua della fontana è freschissima.");
+  setTalk(36, 22, "L'acqua della fontana è freschissima.");
+  for (const [x, y] of [[29, 19], [42, 19], [29, 24], [42, 24]]) addProp(x, y, SPR.lamp);
+  for (const [x, y] of [[31, 24], [39, 25]]) addProp(x, y, SPR.bench, 2);
+  for (const [x, y] of [[33, 18], [38, 18], [28, 22], [43, 22]]) addProp(x, y, SPR.planter);
+  for (const [x, y] of [[14, 24], [24, 25], [47, 25], [24, 36]]) if (!solid[idx(x, y)]) addProp(x, y, SPR.lamp);
+
+  /* --- parco: siepi, statue, panchina --- */
+  for (let x = 28; x <= 43; x++) { if (x !== 30) addProp(x, 28, SPR.hedge); if (x !== 35) addProp(x, 36, SPR.hedge); }
+  for (let y = 29; y <= 35; y++) { addProp(28, y, SPR.hedge); addProp(43, y, SPR.hedge); }
+  addProp(33, 35, SPR.statue); addProp(37, 35, SPR.statue);
+  addProp(39, 35, SPR.bench, 2);
+  addProp(31, 35, SPR.planter);
+
+  /* --- cartelli --- */
+  const sign = (x, y, ...t) => { addProp(x, y, SPR.sign); setTalk(x, y, ...t); };
+  sign(34, 19, "PIAZZA MONSIGNOR GRASSI", "Verdello, provincia di Bergamo.");
+  sign(17, 25, "ATTENZIONE: erba alta!", "I selvatici saltano fuori quando meno te lo aspetti.");
+  sign(15, 24, "STAZIONE DI VERDELLO-DALMINE", "Linea Treviglio-Bergamo.");
+  sign(31, 32, "MUNICIPIO E PARCO", "Vietato calpestare le aiuole. E i consiglieri.");
+
+  setTalk(35, 17, "Chiesa dei Santi Pietro e Paolo.", "Il portone è chiuso: la messa è finita.");
+  setTalk(36, 17, "Chiesa dei Santi Pietro e Paolo.", "Il portone è chiuso: la messa è finita.");
+  for (const x of [8, 10, 12]) setTalk(x, 24, "La biglietteria è chiusa.", "\"Il treno per Bergamo viaggia con ritardo.\" Tutto normale.");
+  setTalk(35, 32, "Il municipio riceve solo su appuntamento.");
+  setTalk(40, 32, "La vecchia torre del parco. La porta è sprangata.");
+  setTalk(41, 32, "La vecchia torre del parco. La porta è sprangata.");
+  setTalk(33, 35, "Una statua antica. Ha l'aria di chi aspetta il treno.");
+  setTalk(37, 35, "Una statua antica. Qualcuno le ha messo una sciarpa, una volta.");
+
+  /* --- strade chiuse: si apriranno nelle prossime fasi --- */
+  for (const x of [45, 46]) { addProp(x, 2, SPR.barrier); setTalk(x, 2, "Strada chiusa per lavori.", "Di qua si va verso Bergamo."); }
+  for (const y of [26, 27]) { addProp(52, y, SPR.barrier); setTalk(52, y, "Strada chiusa per lavori.", "Di qua si va verso Urgnano."); }
+
+  addSign(27, 3, "Nord: Bonate Sotto, oltre il Brembo.");
+  addSign(24, 38, "Sud: Treviglio e Caravaggio.");
+  addExit(25, 0, true, "bonate", 42, 22, "left");
+  addExit(25, MAP_H - 1, true, "treviglio", 20, 1, "down");
+
+  /* --- alberi --- */
+  for (const x of [8, 11, 14, 17, 20, 23]) addTree(x, 29, 1);       // pioppi lungo il viale
+  for (const x of [18, 22]) addTree(x, 25, 1);
+  const trees = [[31,10],[31,13],[31,16],[43,8],[42,10],[44,11],[43,12],[29,7],[35,7],[38,7],
+    [19,4],[23,4],[22,4],[19,13],[19,17],[23,12],[19,20],[19,22],[6,18],[7,19],[17,18],[6,13],[17,14],
+    [9,6],[14,4],[6,10],[17,8],[16,10],[11,33],[15,36],[7,37],[18,31],[6,30],[6,35],[19,36],[22,37],[21,36],
+    [29,30],[29,35],[42,35],[42,31],[51,28],[49,28],[50,36],[48,37],[51,37],[48,5],[50,6],[51,4],[49,3]];
+  trees.forEach(([x, y], i) => addTree(x, y, i % 5 === 4 ? 2 : 0));
+  for (let x = 0; x < MAP_W; x++) {                                 // bosco che chiude la mappa
+    for (const y of [0, 1, 2, 39, 40]) if (y !== 2 || x > 18) addTree(x, y, noise(x, y) < 0.25 ? 2 : 0);
+  }
+  for (let y = 0; y < MAP_H; y++) for (const x of [0, 52, 53]) addTree(x, y, noise(x, y) < 0.25 ? 2 : 0);
+}
+
+const isTall = (x, y) => inMap(x, y) && tall[idx(x, y)] === 1;
+
+function verdelloZone(x, y) {
+  if (x >= 27 && x <= 44 && y >= 17 && y <= 25) return "Piazza Mons. Grassi";
+  if (x >= 28 && x <= 43 && y >= 28 && y <= 36) return "Parco del Municipio";
+  if (x <= 15 && y >= 19 && y <= 28) return "Stazione";
+  if (x <= 18 && y < 19) return "Campi della roggia";
+  if (x <= 19 && y > 28) return "Campi della stazione";
+  if (y === 26 || y === 27) return "Viale Marconi";
+  if (x >= 24 && x <= 27) return "Via Castello";
+  if (x >= 44 && x <= 47) return "Via Cavour";
+  return "Verdello";
+}
+
+/* ---------- 3b. GLI ALTRI PAESI ---------- */
+const PAL = {
+  crema:  { cream: "#f1e4c4", stone: "#cdb98f", dark: "#a08c66", side: "#dfcda6" },
+  cotto:  { cream: "#d08e68", stone: "#eadbbd", dark: "#8a5038", side: "#b97a57" },
+  chiara: { cream: "#ece9e2", stone: "#c3beb4", dark: "#8c877c", side: "#d6d0c4" }
+};
+const WALLS = ["#e2b45c", "#d98b62", "#e7cf9a", "#cf7f5c", "#dcc07c", "#ead9b4", "#d88e6c", "#d9a45a"];
+const SHUTTERS = ["#3f7350", "#3d5f7d", "#7a4a35", "#4b6a52", "#8a3a2a"];
+const DOOR_LINES = [
+  ["La porta è chiusa. Da dentro arriva un profumo di polenta."],
+  ["Non risponde nessuno. Saranno fuori in bicicletta."],
+  ["Sul campanello c'è scritto: \"Suonare forte, la nonna è sorda\"."],
+  ["È chiuso a chiave."],
+  ["Si sente una televisione a tutto volume. Nessuno apre."],
+  ["Un cartello: \"Attenti al cane\". Il cane dorme."]
+];
+function addField(x0, y0, w, h) {
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+    const edge = x === x0 || y === y0 || x === x0 + w - 1 || y === y0 + h - 1;
+    if (inMap(x, y) && ground[idx(x, y)] === G.GRASS && !solid[idx(x, y)] && !(edge && noise(x, y, 7) < 0.45)) tall[idx(x, y)] = 1;
+  }
+}
+// Casa con vialetto davanti alla porta. sign e lines sono facoltativi
+function addHouse(x, y, w = 4, h = 4, sign = "", lines = null) {
+  const seed = Math.floor(noise(x, y, 11) * 1000);
+  addBuilding(x, y, w, h, (g, W, H) => paintHouse(g, W, H, WALLS[seed % 8], SHUTTERS[seed % 5], sign, seed));
+  setTalk(x + (w === 3 ? 1 : 1 + seed % 2), y + h - 1, ...(lines || DOOR_LINES[seed % 6]));
+  for (let i = x; i < x + w; i++) if (ground[idx(i, y + h)] === G.GRASS) ground[idx(i, y + h)] = G.PATH;
+}
+function addChurch(x, y, pal, ...lines) {
+  addBuilding(x, y, 8, 9, (g, W, H) => paintChurch(g, W, H, pal));
+  setTalk(x + 3, y + 8, ...lines); setTalk(x + 4, y + 8, ...lines);
+}
+function addSign(x, y, ...t) { addProp(x, y, SPR.sign); setTalk(x, y, ...t); }
+function addBarrier(tiles, where) {
+  for (const [x, y] of tiles) { addProp(x, y, SPR.barrier); setTalk(x, y, "Strada chiusa per lavori.", "Di qua si va verso " + where + "."); }
+}
+function addLamps(list) { for (const [x, y] of list) if (!solid[idx(x, y)]) addProp(x, y, SPR.lamp); }
+// Uscita larga due caselle: collega questa mappa alla vicina
+function addExit(x, y, horizontal, map, tx, ty, dir) {
+  const wide = dir === "up" || dir === "down";                      // orientamento della strada di arrivo
+  for (let i = 0; i < 2; i++) warps.set(idx(horizontal ? x + i : x, horizontal ? y : y + i),
+    { map, x: wide ? tx + i : tx, y: wide ? ty : ty + i, dir });
+}
+function addBorder() {
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++)
+    if (x < 2 || y < 2 || x >= MAP_W - 2 || y >= MAP_H - 2) addTree(x, y, noise(x, y) < 0.25 ? 2 : 0);
+}
+// Alberi sparsi: solo dove tutto intorno è libero, così non chiudono mai un passaggio
+function scatterTrees(n, seed) {
+  for (let i = 0; i < n * 12 && n > 0; i++) {
+    const x = 2 + Math.floor(noise(i, seed, 1) * (MAP_W - 4)), y = 3 + Math.floor(noise(i, seed, 2) * (MAP_H - 6));
+    let ok = canPlant(x, y);
+    for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1; dx++) if (!inMap(x + dx, y + dy) || solid[idx(x + dx, y + dy)]) ok = false;
+    if (ok) { addTree(x, y, i % 4 === 3 ? 2 : 0); n--; }
+  }
+}
+const solidWater = () => { for (let i = 0; i < ground.length; i++) if (ground[i] === G.WATER || ground[i] === G.RAIL) solid[i] = 1; };
+
+function buildTerno() {
+  fillGround(G.RAIL, 1, 0, 3, MAP_H); fillGround(G.PLATFORM, 4, 9, 2, 17);
+  fillGround(G.ROAD, 6, 20, 34, 2); fillGround(G.ROAD, 19, 22, 2, 14);
+  fillGround(G.PAVE, 6, 19, 16, 1); fillGround(G.PAVE, 36, 19, 3, 1); fillGround(G.PAVE, 21, 22, 1, 12); fillGround(G.PAVE, 18, 22, 1, 12);
+  fillGround(G.PIAZZA, 22, 14, 14, 6);
+  solidWater();
+  addBuilding(7, 14, 7, 5, (g, W, H) => paintStation(g, W, H, "TERNO D'ISOLA"));
+  for (const x of [8, 10, 12]) setTalk(x, 18, "Stazione di Terno d'Isola.", "Il prossimo treno arriva \"tra poco\". Lo dice da stamattina.");
+  addChurch(24, 5, PAL.chiara, "Chiesa di San Vittore Martire.", "Dentro c'è silenzio. Fuori c'è Mazo.");
+  addBuilding(32, 5, 2, 9, (g, W, H) => paintBellTower(g, W, H, "#cfc6b4", "#8a6a58"), 32);
+  addHouse(15, 9); addHouse(16, 14, 4, 4, "BAR", ["Il bar è pieno. Si gioca a briscola e nessuno vuole essere disturbato."]);
+  addHouse(23, 24); addHouse(28, 24); addHouse(33, 24); addHouse(23, 29); addHouse(29, 29);
+  fillGround(G.PATH, 22, 28, 15, 1); fillGround(G.PATH, 22, 33, 11, 1);
+  addSign(23, 15, "TERNO D'ISOLA", "Piazza della chiesa. Est: Presezzo.");
+  addSign(17, 23, "I campi qui sotto sono pieni d'erba alta. E di selvatici.");
+  addBarrier([[19, 34], [20, 34]], "Chignolo d'Isola");
+  addProp(26, 19, SPR.bench, 2); addProp(33, 15, SPR.planter); addProp(22, 17, SPR.planter);
+  addLamps([[23, 18], [34, 18], [15, 19], [21, 24]]);
+  addField(6, 24, 11, 9); addField(7, 4, 7, 7);
+  addExit(39, 20, false, "presezzo", 1, 20, "right");
+  addBorder(); scatterTrees(14, 21);
+}
+function buildPresezzo() {
+  fillGround(G.ROAD, 0, 20, 38, 2); fillGround(G.ROAD, 19, 22, 2, 16);
+  fillGround(G.PAVE, 2, 19, 34, 1); fillGround(G.PAVE, 18, 22, 1, 14); fillGround(G.PAVE, 21, 22, 1, 14);
+  fillGround(G.PIAZZA, 24, 33, 12, 3); fillGround(G.PATH, 22, 34, 2, 1);
+  addBuilding(8, 13, 8, 6, paintFourKings);
+  solid[idx(12, 18)] = 0; warps.set(idx(12, 18), { map: "fourkings", x: 7, y: 10, dir: "up" });
+  addProp(9, 19, SPR.crate); addProp(10, 19, SPR.crate); addProp(14, 19, SPR.crate);
+  setTalk(9, 19, "Mele, arance e un cartello: \"Buone davvero\"."); setTalk(10, 19, "Pomodori. Profumano d'estate anche a dicembre."); setTalk(14, 19, "Cassette d'acqua impilate con precisione da ingegnere.");
+  addSign(7, 19, "FOUR KINGS", "Aperto sempre. O quasi.");
+  addBuilding(22, 13, 10, 6, paintPalazzo);
+  setTalk(26, 18, "Palazzo Furietti Carrara.", "Oggi la mostra è chiusa. Il portico però è bellissimo."); setTalk(27, 18, "Palazzo Furietti Carrara.", "Oggi la mostra è chiusa. Il portico però è bellissimo.");
+  addHouse(33, 15); addHouse(3, 24); addHouse(8, 24); addHouse(13, 24);
+  fillGround(G.PATH, 3, 28, 15, 1);
+  addChurch(26, 24, PAL.crema, "Chiesa dei Santi Fermo e Rustico.", "Il portone è socchiuso, ma stanno provando i canti.");
+  addSign(17, 23, "PRESEZZO", "Ovest: Terno d'Isola. Sud: Ghiaie.");
+  addBarrier([[37, 20], [37, 21]], "Ponte San Pietro");
+  addProp(29, 35, SPR.bench, 2); addLamps([[6, 19], [20, 18], [32, 19], [25, 34], [35, 34]]);
+  addField(4, 3, 13, 8); addField(4, 30, 12, 6); addField(23, 4, 11, 6);
+  addExit(0, 20, false, "terno", 38, 20, "left"); addExit(19, 37, true, "ghiaie", 19, 1, "down");
+  addBorder(); scatterTrees(14, 22);
+}
+function buildGhiaie() {
+  fillGround(G.ROAD, 19, 0, 2, 36); fillGround(G.ROAD, 4, 22, 15, 2);
+  fillGround(G.PAVE, 18, 2, 1, 20); fillGround(G.PAVE, 18, 24, 1, 10); fillGround(G.PAVE, 21, 2, 1, 32);
+  fillGround(G.PATH, 31, 2, 2, 32); fillGround(G.WATER, 33, 0, 4, 36);
+  for (let y = 2; y < 34; y++) { if (noise(1, y, 3) < 0.4) ground[idx(33, y)] = G.PATH; if (noise(2, y, 3) < 0.4) ground[idx(30, y)] = G.PATH; }
+  fillGround(G.PATH, 22, 17, 9, 5); solidWater();
+  addBuilding(24, 12, 5, 5, paintChapel);
+  setTalk(26, 16, "La cappella delle Ghiaie.", "Qualcuno ha lasciato dei fiori freschi.");
+  addHouse(4, 17); addHouse(9, 17); addHouse(14, 16, 4, 5); addHouse(5, 26); addHouse(11, 26);
+  fillGround(G.PATH, 4, 30, 14, 1); fillGround(G.PATH, 4, 21, 14, 1);
+  addSign(22, 23, "GHIAIE", "Nord: Presezzo. Sud: Bonate Sotto.");
+  addSign(30, 24, "FIUME BREMBO", "Sassi, sassi e ancora sassi. Per questo si chiama Ghiaie.");
+  addProp(23, 20, SPR.bench, 2); addProp(28, 20, SPR.bench, 2); addProp(23, 17, SPR.planter); addProp(29, 17, SPR.planter);
+  addLamps([[22, 18], [18, 25], [21, 10]]);
+  addField(4, 4, 13, 11); addField(23, 3, 7, 7); addField(23, 25, 7, 8);
+  addExit(19, 0, true, "presezzo", 19, 36, "up"); addExit(19, 35, true, "bonate", 14, 1, "down");
+  addBorder(); scatterTrees(13, 23);
+}
+function buildBonate() {
+  fillGround(G.WATER, 34, 0, 4, 36); fillGround(G.PATH, 33, 2, 1, 32); fillGround(G.PATH, 38, 2, 1, 32);
+  solidWater();
+  fillGround(G.ROAD, 14, 0, 2, 22); fillGround(G.ROAD, 2, 22, 42, 2);
+  for (let x = 34; x < 38; x++) for (const y of [22, 23]) solid[idx(x, y)] = 0;
+  fillGround(G.PAVE, 13, 2, 1, 20); fillGround(G.PAVE, 16, 2, 1, 20); fillGround(G.PAVE, 4, 24, 28, 1);
+  fillGround(G.PIAZZA, 17, 17, 14, 5);
+  addObject(SPR.railing, 34 * T, 22 * T - 9, 22 * T); addObject(SPR.railing, 34 * T, 24 * T - 6, 24 * T + 1);
+  addChurch(18, 8, PAL.crema, "Chiesa del Sacro Cuore di Gesù.", "È enorme. Ci starebbe dentro mezza Isola.");
+  addBuilding(26, 8, 2, 9, paintBellTower, 32);
+  addHouse(3, 17, 4, 4); addHouse(8, 17, 4, 4); addHouse(8, 9); addHouse(28, 12, 4, 5, "GELATI", ["Gelateria chiusa. A dicembre ci può anche stare."]);
+  addHouse(4, 26); addHouse(10, 26);
+  fillGround(G.PATH, 3, 21, 10, 1); fillGround(G.PATH, 8, 13, 5, 1); fillGround(G.PATH, 4, 30, 11, 1); fillGround(G.PATH, 15, 25, 1, 6);
+  addBuilding(20, 27, 8, 5, paintRuins);
+  for (const x of [23, 24]) setTalk(x, 31, "Basilica di Santa Giulia.", "Restano le tre absidi, dal XII secolo. Fa un certo effetto.");
+  fillGround(G.PATH, 18, 32, 12, 1); fillGround(G.PATH, 18, 25, 1, 8);
+  addSign(17, 26, "BASILICA DI SANTA GIULIA", "Resti romanici. Non arrampicarsi.");
+  addSign(17, 21, "BONATE SOTTO", "Nord: Ghiaie. Est, oltre il ponte: Verdello.");
+  addSign(32, 21, "Ponte sul Brembo.", "Di là si va verso Verdello.");
+  addBarrier([[2, 22], [2, 23]], "Chignolo d'Isola");
+  addProp(22, 21, SPR.bench, 2); addProp(17, 17, SPR.planter); addProp(30, 19, SPR.planter);
+  addLamps([[18, 20], [29, 20], [13, 15], [31, 24]]);
+  addField(29, 26, 4, 7); addField(3, 3, 9, 5); addField(18, 3, 13, 3); addField(3, 31, 13, 3); addField(39, 4, 4, 15); addField(39, 26, 4, 8);
+  addExit(14, 0, true, "ghiaie", 19, 34, "up"); addExit(43, 22, false, "verdello", 25, 1, "down");
+  addBorder(); scatterTrees(8, 24);
+}
+function buildTreviglio() {
+  fillGround(G.RAIL, 1, 0, 3, MAP_H); fillGround(G.PLATFORM, 4, 10, 2, 18);
+  fillGround(G.ROAD, 20, 0, 2, 40); fillGround(G.ROAD, 6, 22, 38, 2);
+  fillGround(G.PAVE, 19, 2, 1, 36); fillGround(G.PAVE, 22, 2, 1, 36); fillGround(G.PAVE, 6, 21, 13, 1); fillGround(G.PAVE, 6, 24, 38, 1);
+  fillGround(G.PIAZZA, 23, 15, 18, 7); fillGround(G.ROAD, 6, 22, 38, 2); fillGround(G.PAVE, 41, 21, 3, 1);
+  solidWater();
+  addBuilding(8, 16, 7, 5, (g, W, H) => paintStation(g, W, H, "TREVIGLIO"));
+  for (const x of [9, 11, 13]) setTalk(x, 20, "Stazione di Treviglio.", "Da qui si va ovunque. Se il treno parte.");
+  addChurch(26, 6, PAL.cotto, "Basilica di San Martino e Santa Maria Assunta.", "Dentro c'è il famoso polittico di Zenale e Butinone.");
+  addBuilding(34, 6, 2, 9, paintSpireTower, 48);
+  setTalk(34, 14, "La Torre Civica: 60 metri.", "Non c'è l'ascensore. Hai già il fiatone."); setTalk(35, 14, "La Torre Civica: 60 metri.", "Non c'è l'ascensore. Hai già il fiatone.");
+  addHouse(37, 9, 4, 6, "BAR", ["Tavolini, spritz e discussioni sul calcio. Oggi non c'è posto."]);
+  addHouse(23, 10, 3, 5); addHouse(41, 15, 4, 6); addHouse(15, 15, 4, 6);
+  addHouse(24, 26, 5, 6); addHouse(30, 26, 5, 6, "LIBRI", ["\"Torno tra 5 minuti.\" La libreria ha tutto il tempo del mondo."]); addHouse(36, 26, 5, 6);
+  addHouse(7, 26, 5, 5); addHouse(13, 26, 5, 5);
+  fillGround(G.PATH, 23, 32, 19, 1); fillGround(G.PATH, 7, 31, 12, 1);
+  setSolid(31, 18, 2, 2); addObject(null, 31 * T, 18 * T, 20 * T, { draw: drawFountain });
+  for (const [x, y] of [[31, 18], [32, 18], [31, 19], [32, 19]]) setTalk(x, y, "Una moneta sul fondo. Qualcuno ha espresso un desiderio.");
+  addSign(24, 16, "PIAZZA LUCIANO MANARA", "Treviglio. Nord: Verdello. Sud: Caravaggio.");
+  addBarrier([[44, 22], [44, 23]], "Romano di Lombardia");
+  addProp(27, 20, SPR.bench, 2); addProp(35, 20, SPR.bench, 2); addProp(23, 19, SPR.planter); addProp(40, 17, SPR.planter);
+  addLamps([[25, 18], [38, 18], [19, 10], [22, 34], [16, 21]]);
+  addField(6, 3, 11, 10); addField(24, 34, 18, 4); addField(6, 33, 11, 5);
+  addExit(20, 0, true, "verdello", 25, 39, "up"); addExit(20, 39, true, "caravaggio", 20, 1, "down");
+  addBorder(); scatterTrees(12, 25);
+}
+function buildCaravaggio() {
+  fillGround(G.ROAD, 20, 0, 2, 38); fillGround(G.ROAD, 3, 20, 37, 2);
+  fillGround(G.PAVE, 19, 2, 1, 18); fillGround(G.PAVE, 22, 2, 1, 18); fillGround(G.PAVE, 3, 19, 17, 1); fillGround(G.PAVE, 3, 22, 37, 1);
+  fillGround(G.PAVE, 19, 23, 1, 13); fillGround(G.PAVE, 22, 23, 1, 13);
+  fillGround(G.ROAD, 20, 22, 2, 1);
+  fillGround(G.PIAZZA, 23, 16, 16, 4);
+  /* arco di Porta Nuova: si passa sotto */
+  setSolid(18, 6, 2, 1); setSolid(22, 6, 2, 1);
+  { const [c, g] = makeCanvas(96, 72); paintArch(g); addObject(c, 18 * T, 7 * T - 72, 7 * T); }
+  for (const x of [18, 19, 22, 23]) setTalk(x, 6, "Arco di Porta Nuova, XVIII secolo.", "Chi ci passa sotto si raddrizza sempre un po' la schiena.");
+  addBuilding(26, 6, 10, 10, paintSanctuary);
+  for (const x of [30, 31]) setTalk(x, 15, "Santuario di Santa Maria del Fonte.", "Davanti a tanta grandezza ti viene da parlare piano.");
+  addHouse(3, 14, 4, 5); addHouse(8, 14, 4, 5); addHouse(13, 14, 4, 5, "PIZZA", ["Forno acceso e coda fuori. Torna più tardi."]);
+  addHouse(4, 24); addHouse(10, 24); addHouse(25, 24); addHouse(31, 24);
+  fillGround(G.PATH, 4, 28, 15, 1); fillGround(G.PATH, 23, 28, 13, 1);
+  addSign(24, 17, "CARAVAGGIO", "Il pittore Michelangelo Merisi prende il nome da qui. Nord: Treviglio.");
+  addBarrier([[20, 38], [21, 38]], "Cremona");
+  for (const x of [25, 37]) for (const y of [16, 18]) addProp(x, y, SPR.planter);
+  addProp(28, 19, SPR.bench, 2); addProp(33, 19, SPR.bench, 2); addLamps([[23, 18], [38, 18], [19, 12], [22, 12], [19, 30]]);
+  for (const y of [24, 27, 30, 33]) { addTree(17, y, 1); addTree(24, y + 1, 1); }
+  addField(4, 3, 13, 8); addField(4, 30, 12, 7); addField(26, 30, 12, 7);
+  addExit(20, 0, true, "treviglio", 20, 38, "up");
+  addBorder(); scatterTrees(10, 26);
+}
+function buildFourKings() {
+  fillGround(G.WALL, 0, 0, 14, 12); fillGround(G.FLOOR, 1, 2, 12, 9); fillGround(G.MAT, 7, 11, 1, 1);
+  for (let i = 0; i < ground.length; i++) if (ground[i] === G.WALL) solid[i] = 1;
+  warps.set(idx(7, 11), { map: "presezzo", x: 12, y: 19, dir: "down" });
+  /* bancone: si parla con la cassa anche da davanti */
+  for (const [x, y] of [[1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [5, 3], [5, 2]]) { addProp(x, y, SPR.counter); counters.add(idx(x, y)); }
+  addObject(SPR.register, 2 * T, 4 * T - 9, 5 * T + 1);
+  for (let x = 7; x <= 12; x++) { addProp(x, 2, SPR.fridge); setTalk(x, 2, x % 2 ? "Bibite gelate di ogni colore." : "Il frigo ronza. Dentro c'è l'ultima cedrata."); }
+  for (const y of [5, 8]) for (let x = 8; x <= 11; x++) {
+    addProp(x, y, SPR.shelves[(x + y) % 3]);
+    setTalk(x, y, ["Pasta, riso, spezie: qui c'è mezzo mondo in un metro.", "Patatine. Lo scaffale più visitato del paese.", "Pile, accendini, ombrelli: tutto quello che scordi sempre."][(x + y) % 3]);
+  }
+  for (const [x, y] of [[2, 7], [3, 7], [2, 8]]) { addProp(x, y, SPR.crate); setTalk(x, y, "Frutta fresca, sistemata con molta cura."); }
+  SUITS.forEach((s, i) => { const [c, g] = makeCanvas(16, 20); paintKing(g, s, i); addObject(c, (1 + i) * T, 6, 1); });
+}
+
+/* ---------- ELENCO DELLE MAPPE ----------
+   Per aggiungere un paese: una funzione build, una voce qui e le uscite che lo collegano. */
+const MAPS = {
+  verdello:   { name: "Verdello", w: 54, h: 41, build: buildVerdello, piazza: [28, 18], crosswalk: [29, 32, 26], trainX: 2, zone: verdelloZone,
+                npcs: [["rosina", 32, 21, "down"], ["gino", 40, 22, "left"], ["mafi", 30, 22, "right"], ["rava", 41, 20, "down"], ["duzio", 38, 34, "left"]] },
+  terno:      { name: "Terno d'Isola", w: 40, h: 36, build: buildTerno, piazza: [22, 14], crosswalk: [28, 30, 20], trainX: 2, npcs: [["mazo", 25, 17, "right"], ["dossi", 30, 16, "down"]] },
+  presezzo:   { name: "Presezzo", w: 40, h: 38, build: buildPresezzo, piazza: [24, 33], crosswalk: [11, 13, 20], npcs: [] },
+  ghiaie:     { name: "Ghiaie", w: 40, h: 36, build: buildGhiaie, npcs: [["cata", 26, 19, "down"]] },
+  bonate:     { name: "Bonate Sotto", w: 44, h: 36, build: buildBonate, piazza: [17, 17], crosswalk: [21, 23, 22], npcs: [["fuma", 24, 19, "down"]] },
+  treviglio:  { name: "Treviglio", w: 46, h: 40, build: buildTreviglio, piazza: [23, 15], crosswalk: [29, 32, 22], trainX: 2, npcs: [] },
+  caravaggio: { name: "Caravaggio", w: 42, h: 40, build: buildCaravaggio, piazza: [23, 16], crosswalk: [29, 31, 20], npcs: [["simo", 27, 18, "down"]] },
+  fourkings:  { name: "FOUR KINGS", w: 14, h: 12, build: buildFourKings, indoor: true,
+                npcs: [["bangla", 3, 3, "down"], ["gio", 7, 6, "down", 1], ["gamba", 9, 9, "left", 1]] }
+};
+const mapCache = {};
+let currentMap = null;
+function applyMap(d) {
+  currentMap = d; MAP_W = d.def.w; MAP_H = d.def.h;
+  ({ ground, solid, tall, objects, talkTiles, warps, counters, groundCanvas } = d);
+}
+function getMap(id) {
+  if (mapCache[id]) return mapCache[id];
+  const prev = currentMap, def = MAPS[id], n = def.w * def.h;
+  applyMap({ id, def, ground: new Uint8Array(n), solid: new Uint8Array(n), tall: new Uint8Array(n), objects: [],
+    talkTiles: new Map(), warps: new Map(), counters: new Set(), groundCanvas: null });
+  const d = currentMap;
+  def.build(); objects.sort((a, b) => a.base - b.base);
+  paintGround(def); d.groundCanvas = groundCanvas;
+  /* caselle raggiungibili a piedi: servono per far comparire i personaggi */
+  const start = id === "verdello" ? idx(SPAWN.x, SPAWN.y) : [...warps.keys()][0], seen = new Set([start]), queue = [start];
+  while (queue.length) {
+    const i = queue.pop(), x = i % MAP_W, y = Math.floor(i / MAP_W);
+    for (const [dx, dy] of Object.values(DIRS)) {
+      const j = idx(x + dx, y + dy);
+      if (inMap(x + dx, y + dy) && !solid[j] && !seen.has(j)) { seen.add(j); queue.push(j); }
+    }
+  }
+  d.reach = seen; mapCache[id] = d;
+  if (prev) applyMap(prev);
+  return d;
+}
+function zoneName(x, y) { const m = currentMap.def; return m.zone ? m.zone(x, y) : m.name; }
+
+/* ---------- 4. GRAFICA: TERRENO ---------- */
+let groundCanvas, tallTile, tallFront, waterFrames;
+
+function paintGrass(g, px, py, x, y) {
+  R(g, "#7dbb58", px, py, T, T);
+  for (let i = 0; i < 5; i++) {
+    const a = Math.floor(noise(x, y, i + 1) * 14), b = Math.floor(noise(x, y, i + 20) * 13);
+    R(g, i % 2 ? "#6eac4c" : "#8dca66", px + a, py + b, 2, 1);
+    if (i < 2) R(g, "#6eac4c", px + a, py + b + 1);
+  }
+  if (noise(x, y, 40) < 0.07) {
+    const c = noise(x, y, 41) < 0.5 ? "#fff6d8" : "#f0a0a0";
+    const a = 3 + Math.floor(noise(x, y, 42) * 8), b = 3 + Math.floor(noise(x, y, 43) * 8);
+    R(g, c, px + a, py + b - 1); R(g, c, px + a, py + b + 1); R(g, c, px + a - 1, py + b); R(g, c, px + a + 1, py + b);
+    R(g, "#e8b030", px + a, py + b);
+  }
+}
+function paintGround(def) {
+  const [pzX, pzY] = def.piazza || [0, 0], [cwA, cwB, cwY] = def.crosswalk || [-9, -9, -9];
+  let g;
+  [groundCanvas, g] = makeCanvas(MAP_W * T, MAP_H * T);
+  const at = (x, y) => inMap(x, y) ? ground[idx(x, y)] : -1;
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    const px = x * T, py = y * T, t = at(x, y);
+    paintGrass(g, px, py, x, y);
+    if (t === G.ROAD) {
+      R(g, "#84848c", px, py, T, T);
+      for (let i = 0; i < 4; i++) R(g, i % 2 ? "#7a7a82" : "#8f8f97", px + Math.floor(noise(x, y, i) * 15), py + Math.floor(noise(x, y, i + 9) * 15));
+    } else if (t === G.PIAZZA) {
+      // porfido: cubetti sfalsati, con fascia chiara lungo il bordo
+      R(g, "#a58c84", px, py, T, T);
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+        const n = noise(x * 4 + i, y * 4 + j, 3);
+        R(g, n < 0.33 ? "#c4aaa0" : n < 0.66 ? "#bb9f96" : "#ceb6aa", px + ((i * 4 + (j % 2) * 2) % 16), py + j * 4, Math.min(3, 16 - ((i * 4 + (j % 2) * 2) % 16)), 3);
+      }
+      if ((x - pzX) % 5 === 0) R(g, "#e3d6c4", px, py, 2, T);
+      if ((y - pzY) % 4 === 0) R(g, "#e3d6c4", px, py, T, 2);
+    } else if (t === G.PATH) {
+      R(g, "#dcc794", px, py, T, T);
+      for (let i = 0; i < 6; i++) R(g, i % 2 ? "#c9b27c" : "#ebdab0", px + Math.floor(noise(x, y, i) * 14), py + Math.floor(noise(x, y, i + 9) * 15), 2, 1);
+      for (const [dx, dy] of Object.values(DIRS)) if (at(x + dx, y + dy) === G.GRASS) for (let i = 0; i < T; i += 2) {
+        if (noise(x * 16 + i, y, dx + dy * 3) < 0.5) {
+          if (dx) R(g, "#7dbb58", dx < 0 ? px : px + 14, py + i, 2, 2);
+          else R(g, "#7dbb58", px + i, dy < 0 ? py : py + 14, 2, 2);
+        }
+      }
+    } else if (t === G.PAVE) {
+      R(g, "#c9c4b8", px, py, T, T);
+      R(g, "#b2ad9f", px, py + 7, T, 1); R(g, "#b2ad9f", px, py + 15, T, 1);
+      R(g, "#b2ad9f", px + 7, py, 1, 7); R(g, "#b2ad9f", px + 15, py + 8, 1, 7);
+      R(g, "#d8d4c9", px, py, 7, 1); R(g, "#d8d4c9", px, py + 8, 15, 1);
+    } else if (t === G.PLATFORM) {
+      R(g, "#b9b7b2", px, py, T, T);
+      R(g, "#a5a39d", px, py + 15, T, 1); R(g, "#a5a39d", px + 15, py, 1, T);
+      if (x === 4) { R(g, "#8b8984", px, py, 2, T); R(g, "#f0c93a", px + 4, py, 2, T); }
+    } else if (t === G.RAIL) {
+      R(g, "#8a7d6e", px, py, T, T);
+      for (let i = 0; i < 10; i++) R(g, i % 2 ? "#76695b" : "#a0927f", px + Math.floor(noise(x, y, i) * 15), py + Math.floor(noise(x, y, i + 30) * 15), 2, 1);
+      R(g, "#5c4432", px + 1, py + 2, 14, 3); R(g, "#5c4432", px + 1, py + 10, 14, 3);
+      for (const rx of [3, 11]) { R(g, "#565b66", px + rx, py, 2, T); R(g, "#c3c9d2", px + rx, py, 1, T); }
+    } else if (t === G.WATER) {
+      R(g, "#4b93c4", px, py, T, T);
+    } else if (t === G.BRIDGE) {
+      R(g, "#a87848", px, py, T, T);
+      for (let i = 0; i < T; i += 4) R(g, "#7d5530", px, py + i + 3, T, 1);
+      if (x === 12) R(g, "#5f3f22", px, py - 1, 2, 18);
+      if (x === 13) R(g, "#5f3f22", px + 14, py - 1, 2, 18);
+    } else if (t === G.FLOOR) {
+      R(g, (x + y) % 2 ? "#e6dcc8" : "#d3c6ae", px, py, T, T); R(g, "#c2b498", px, py + 15, T, 1); R(g, "#c2b498", px + 15, py, 1, T);
+      if (y === 2) R(g, "#0002", px, py, T, 4);
+    } else if (t === G.WALL) {
+      R(g, "#2a2440", px, py, T, T);
+      if (y < 2 && x > 0 && x < MAP_W - 1) { R(g, "#d9b98a", px, py, T, T); if (y === 0) R(g, "#8a5a3e", px, py, T, 3); else { R(g, "#a87848", px, py + 10, T, 6); R(g, "#7d5530", px, py + 10, T, 1); } }
+    } else if (t === G.MAT) {
+      R(g, "#a8322a", px, py, T, T); R(g, "#e8c15a", px + 1, py + 2, 14, 1); R(g, "#e8c15a", px + 1, py + 12, 14, 1); R(g, "#1d120f", px, py + 14, T, 2);
+    }
+  }
+  /* cordoli e segnaletica stradale, sopra le caselle */
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (at(x, y) !== G.ROAD) continue;
+    const px = x * T, py = y * T, open = (a, b) => at(a, b) !== G.ROAD && at(a, b) !== -1;
+    if (open(x, y - 1)) R(g, "#dedace", px, py, T, 2);
+    if (open(x, y + 1)) R(g, "#dedace", px, py + 14, T, 2);
+    if (open(x - 1, y)) R(g, "#dedace", px, py, 2, T);
+    if (open(x + 1, y)) R(g, "#dedace", px + 14, py, 2, T);
+    const road = (a, b) => at(a, b) === G.ROAD || at(a, b) === -1, cw = x >= cwA && x <= cwB;
+    if (road(x, y + 1) && !road(x, y - 1) && !road(x, y + 2) && !cw) R(g, "#e9e6dc", px + 4, py + 15, 8, 1);       // mezzeria orizzontale
+    if (road(x + 1, y) && !road(x - 1, y) && !road(x + 2, y)) R(g, "#e9e6dc", px + 15, py + 4, 1, 8);                // mezzeria verticale
+    if (cw && (y === cwY || y === cwY + 1)) { const top = y === cwY ? 2 : 0; R(g, "#f1eee4", px + 1, py + top, 6, 14); R(g, "#f1eee4", px + 9, py + top, 6, 14); }
+  }
+  /* ombre degli edifici sul lato destro e alla base */
+  g.globalAlpha = 0.18;
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (at(x, y) === G.WATER) { if (at(x, y - 1) !== G.WATER) R(g, "#102030", x * T, y * T, T, 3); }
+  }
+  g.globalAlpha = 1;
+
+}
+// Caselle comuni a tutte le mappe
+function paintTiles() {
+  /* casella di erba alta: dietro (tutta) e davanti (copre le gambe) */
+  let tg, fg;
+  [tallTile, tg] = makeCanvas(T, T); [tallFront, fg] = makeCanvas(T, T);
+  const tuft = (c, x, y) => {
+    R(c, "#256b3c", x + 1, y + 2, 6, 6); R(c, "#256b3c", x, y + 1, 1, 6); R(c, "#256b3c", x + 7, y + 1, 1, 6); R(c, "#256b3c", x + 3, y, 2, 3);
+    R(c, "#3f9650", x + 1, y + 3, 1, 4); R(c, "#3f9650", x + 6, y + 3, 1, 4); R(c, "#3f9650", x + 3, y + 1, 2, 6);
+    R(c, "#6cc063", x + 3, y + 1, 1, 3); R(c, "#6cc063", x + 1, y + 3, 1, 2); R(c, "#6cc063", x + 6, y + 3, 1, 1);
+  };
+  R(tg, "#4b9c4e", 0, 0, T, T);
+  for (const [x, y] of [[0, 0], [8, 0], [0, 8], [8, 8]]) tuft(tg, x, y);
+  tuft(fg, 0, 8); tuft(fg, 8, 8);
+
+  waterFrames = [0, 1, 2, 3].map(f => {
+    const [c, w] = makeCanvas(T, T);
+    R(w, "#4b93c4", 0, 0, T, T);
+    for (const [x, y, l] of [[1, 4, 5], [9, 8, 5], [3, 12, 4]]) {
+      const sx = (x + f * 4) % 16;
+      R(w, "#8cc6e6", sx, y, Math.min(l, 16 - sx), 1);
+      if (sx + l > 16) R(w, "#8cc6e6", 0, y, sx + l - 16, 1);
+    }
+    return c;
+  });
+}
+
+/* ---------- 5. GRAFICA: EDIFICI E ARREDI ---------- */
+const INK = "#2f2622";
+
+function paintRoof(g, x, y, w, h, hip = 0) {
+  for (let j = 0; j < h; j++) {
+    const inset = Math.floor((h - 1 - j) * hip), row = j % 5;
+    R(g, row === 4 ? "#8b3323" : row === 0 ? "#dd7a50" : "#c4573a", x + inset, y + j, w - inset * 2, 1);
+    if (row !== 4) for (let i = inset + ((Math.floor(j / 5) % 2) * 3); i < w - inset; i += 6) R(g, "#a8452d", x + i, y + j);
+    R(g, "#6d2519", x + inset, y + j); R(g, "#6d2519", x + w - 1 - inset, y + j);
+  }
+  const top = Math.floor((h - 1) * hip);
+  R(g, "#ee9a6c", x + top, y, w - top * 2, 1);
+  R(g, "#6d2519", x, y + h - 1, w, 1);
+}
+function shade(hex, f) {
+  if (hex[0] !== "#") return hex;
+  const n = parseInt(hex.slice(1), 16), c = s => clamp(Math.round((n >> s & 255) * f), 0, 255);
+  return `rgb(${c(16)},${c(8)},${c(0)})`;
+}
+function paintWall(g, x, y, w, h, color) {
+  R(g, color, x, y, w, h);
+  R(g, shade(color, 1.1), x + 1, y, 1, h);
+  R(g, shade(color, 0.82), x + w - 3, y, 2, h);
+  R(g, shade(color, 0.72), x, y, w, 2);
+  for (let i = 0; i < w * h / 120; i++) R(g, shade(color, 0.92), x + 2 + Math.floor(noise(i, w, 5) * (w - 6)), y + 3 + Math.floor(noise(i, h, 6) * (h - 6)), 2, 1);
+  R(g, "#9b9284", x, y + h - 4, w, 4); R(g, "#7d7568", x, y + h - 1, w, 1);
+  R(g, INK, x, y, 1, h); R(g, INK, x + w - 1, y, 1, h);
+}
+function paintWindow(g, x, y, shutter, flowers) {
+  R(g, shutter, x - 3, y, 3, 10); R(g, shutter, x + 7, y, 3, 10);
+  for (let j = 1; j < 10; j += 2) { R(g, "#0003", x - 3, y + j, 3, 1); R(g, "#0003", x + 7, y + j, 3, 1); }
+  R(g, "#f7efdc", x, y, 7, 10); R(g, "#3f5f77", x + 1, y + 1, 5, 8); R(g, "#86b4c8", x + 1, y + 1, 2, 3);
+  R(g, "#f7efdc", x + 3, y + 1, 1, 8);
+  R(g, "#d9cdb4", x - 1, y + 10, 9, 1);
+  if (flowers) { R(g, "#3f7a3f", x, y + 8, 7, 2); R(g, "#e2475a", x, y + 8); R(g, "#f2c14b", x + 3, y + 8); R(g, "#e2475a", x + 5, y + 7); }
+}
+function paintDoor(g, x, y, w, h, color) {
+  R(g, "#e9dfc8", x - 1, y - 1, w + 2, h + 1);
+  R(g, color, x, y, w, h); R(g, shade(color, 0.75), x + w / 2, y, 1, h);
+  R(g, "#e8c15a", x + w - 3, y + h / 2, 1, 1);
+}
+function paintHouse(g, W, H, wall, shutter, sign, seed) {
+  const roofH = 25;
+  paintWall(g, 2, roofH, W - 4, H - roofH, wall);
+  paintRoof(g, 0, 2, W, roofH, 0.22);
+  R(g, "#8a5a44", W - 20, 0, 6, 9); R(g, "#6b4333", W - 21, 0, 8, 2);
+  const doorTile = W === 48 ? 1 : 1 + seed % 2;
+  const doorX = doorTile * T + 3;
+  if (sign) {
+    const tw = textWidth(sign) + 6, sx = Math.floor((W - tw) / 2);
+    R(g, "#8a3a2a", sx, roofH + 4, tw, 11); drawText(g, sign, sx + 3, roofH + 6, "#fff3d6");
+    for (let i = 4; i < W - 4; i += 4) R(g, (i / 4) % 2 ? "#f5ead0" : "#c2503a", i, H - 22, 4, 5);
+  } else {
+    for (let i = 0; i < W / T; i++) paintWindow(g, i * T + 5, roofH + 5, shutter, (i + seed) % 3 === 0);
+  }
+  if (H > 72) for (let y = roofH + 23; y <= H - 34; y += 17) for (let i = 0; i < W / T; i++) paintWindow(g, i * T + 5, y, shutter, (i * 7 + y + seed) % 4 === 0);
+  for (let i = 0; i < W / T; i++) if (i !== doorTile) paintWindow(g, i * T + 5, H - 16, shutter, false);
+  paintDoor(g, doorX, H - 15, 10, 15, "#6b4226");
+}
+function paintChurch(g, W, H, P = PAL.crema) {
+  /* navata dietro la facciata */
+  paintWall(g, 6, 40, W - 12, H - 40, shade(P.side, 0.95));
+  paintRoof(g, 2, 8, W - 4, 50, 0.12);
+  /* ali laterali */
+  paintWall(g, 1, 86, W - 2, H - 86, P.side);
+  paintRoof(g, 0, 74, W, 14, 0.1);
+  /* facciata */
+  const fx = 22, fw = 84, { cream, stone, dark } = P;
+  R(g, INK, fx - 1, 40, fw + 2, H - 40);
+  R(g, cream, fx, 40, fw, H - 40);
+  /* timpano */
+  for (let j = 0; j < 20; j++) {
+    const w = 4 + j * 4 + 4;
+    R(g, INK, 64 - w / 2 - 1, 20 + j, w + 2, 1); R(g, j < 3 ? "#fff6de" : cream, 64 - w / 2, 20 + j, w, 1);
+    R(g, stone, 64 - w / 2, 20 + j, 3, 1); R(g, dark, 64 + w / 2 - 3, 20 + j, 3, 1);
+  }
+  blob(g, dark, 64, 32, 5); blob(g, "#f7d774", 64, 32, 3); R(g, dark, 64, 29, 1, 7); R(g, dark, 61, 32, 7, 1);
+  /* croce */
+  R(g, "#d9a93a", 63, 7, 2, 14); R(g, "#d9a93a", 59, 10, 10, 2);
+  /* cornici */
+  for (const y of [40, 88]) { R(g, "#fff6de", fx - 2, y, fw + 4, 2); R(g, stone, fx - 2, y + 2, fw + 4, 2); R(g, dark, fx - 2, y + 4, fw + 4, 1); }
+  /* lesene */
+  for (const x of [fx + 2, fx + 24, fx + fw - 32, fx + fw - 10]) for (const [y, h] of [[45, 43], [93, H - 97]]) {
+    R(g, "#fbf1d8", x, y, 8, h); R(g, stone, x + 6, y, 2, h);
+    R(g, stone, x - 1, y, 10, 3); R(g, dark, x - 1, y + 3, 10, 1); R(g, stone, x - 1, y + h - 3, 10, 3);
+  }
+  /* finestrone centrale */
+  R(g, dark, 57, 54, 15, 27); blob(g, dark, 64, 54, 7);
+  R(g, "#37576d", 59, 54, 11, 25); blob(g, "#37576d", 64, 54, 5);
+  R(g, "#7fb0c6", 60, 53, 3, 9); R(g, dark, 64, 49, 1, 30); R(g, dark, 59, 60, 11, 1); R(g, dark, 59, 70, 11, 1);
+  /* nicchie con i santi Pietro e Paolo */
+  for (const x of [35, 86]) {
+    R(g, dark, x, 58, 9, 22); blob(g, dark, x + 4, 58, 4);
+    R(g, "#e9e2d0", x + 3, 61, 3, 3); R(g, "#f7f2e4", x + 2, 64, 5, 14); R(g, "#cfc6af", x + 5, 65, 2, 13);
+    R(g, "#d9a93a", x + (x < 60 ? 1 : 7), 66, 1, 7);
+  }
+  /* portale */
+  R(g, stone, 49, 104, 31, H - 104); R(g, dark, 49, 104, 31, 1);
+  for (let j = 0; j < 7; j++) R(g, j === 6 ? dark : "#fff6de", 64 - 5 - j * 2, 98 + j, 11 + j * 4, 1);
+  R(g, INK, 53, 109, 23, H - 109);
+  R(g, "#7a4a2a", 54, 110, 10, H - 113); R(g, "#7a4a2a", 65, 110, 10, H - 113);
+  for (const x of [56, 67]) for (const y of [113, 125]) { R(g, "#5b3519", x, y, 6, 9); R(g, "#96613a", x + 1, y + 1, 4, 7); }
+  R(g, "#e8c15a", 62, 126, 1, 2); R(g, "#e8c15a", 66, 126, 1, 2);
+  /* gradini */
+  R(g, "#e6dfce", 46, H - 4, 37, 2); R(g, "#b8ae98", 44, H - 2, 41, 2);
+}
+function paintBellTower(g, W, H, brick = "#c58a62", dome = "#5f9a86") {
+  const line = shade(brick, 0.88), trim = "#efe2c2", d = "#8a5a3e";
+  const body = 58;
+  R(g, INK, 3, body, W - 6, H - body); R(g, brick, 4, body, W - 8, H - body);
+  for (let y = body; y < H; y += 4) { R(g, line, 4, y, W - 8, 1); for (let x = 4 + (y / 4 % 2) * 3; x < W - 5; x += 6) R(g, line, x, y, 1, 4); }
+  R(g, d, W - 8, body, 4, H - body);
+  for (const y of [body + 34, body + 72]) { R(g, trim, 2, y, W - 4, 3); R(g, d, 2, y + 3, W - 4, 1); }
+  for (const y of [body + 44, body + 82]) { R(g, INK, 14, y, 4, 10); R(g, "#5b3b2a", 15, y + 1, 2, 9); }
+  /* orologio */
+  blob(g, INK, 16, body + 18, 9); blob(g, "#fffaf0", 16, body + 18, 8);
+  R(g, INK, 16, body + 12, 1, 7); R(g, INK, 16, body + 18, 5, 1);
+  for (const [x, y] of [[16, 11], [16, 25], [9, 18], [23, 18]]) R(g, "#a33", x, body + y);
+  /* cella campanaria */
+  R(g, INK, 1, 28, W - 2, 30); R(g, trim, 2, 28, W - 4, 30); R(g, "#cbb98f", W - 7, 28, 5, 30);
+  R(g, "#fff6de", 0, 28, W, 2); R(g, d, 0, 30, W, 1); R(g, "#fff6de", 0, 55, W, 2); R(g, d, 0, 57, W, 1);
+  R(g, "#3a2c28", 9, 38, 14, 17); blob(g, "#3a2c28", 16, 38, 7);
+  R(g, "#c99a35", 14, 38, 5, 2); R(g, "#c99a35", 13, 40, 7, 6); R(g, "#f0cc6a", 14, 40, 1, 5); R(g, "#8f6a1d", 12, 46, 9, 1); R(g, "#8f6a1d", 16, 47, 1, 2);
+  /* cupolino in rame e croce */
+  for (let j = 0; j < 17; j++) { const w = Math.floor(12 * Math.sqrt(j / 16)) + 1; R(g, INK, 16 - w - 1, 11 + j, w * 2 + 3, 1); R(g, dome, 16 - w, 11 + j, w * 2 + 1, 1); R(g, shade(dome, 1.35), 16 - w + 2, 11 + j, Math.max(1, w >> 1), 1); }
+  R(g, "#d9a93a", 16, 1, 1, 11); R(g, "#d9a93a", 13, 4, 7, 1);
+}
+function paintStation(g, W, H, s = "VERDELLO-DALMINE") {
+  const wall = "#e6b968";
+  paintWall(g, 2, 22, W - 4, H - 22, wall);
+  paintRoof(g, 0, 2, W, 22, 0.25);
+  R(g, "#f5ead0", 1, 24, W - 2, 3); R(g, "#f5ead0", 1, 46, W - 2, 2); R(g, "#c39a4f", 1, 48, W - 2, 1);
+  /* corpo centrale con orologio */
+  R(g, INK, 41, 6, 31, 19); R(g, wall, 42, 7, 29, 18); R(g, "#f5ead0", 40, 5, 33, 2);
+  blob(g, INK, 56, 16, 7); blob(g, "#fffaf0", 56, 16, 6); R(g, INK, 56, 12, 1, 5); R(g, INK, 56, 16, 4, 1);
+  /* insegna blu */
+  const tw = textWidth(s) + 8, sx = Math.floor((W - tw) / 2);
+  R(g, "#f5f5f0", sx - 1, 31, tw + 2, 13); R(g, "#1f4f9a", sx, 32, tw, 11); drawText(g, s, sx + 4, 34, "#ffffff");
+  /* porte ad arco e finestre */
+  for (let i = 0; i < 7; i++) {
+    const x = i * T + 3;
+    if (i === 1 || i === 3 || i === 5) {
+      R(g, "#f5ead0", x - 1, 55, 12, H - 55); blob(g, "#f5ead0", x + 5, 57, 5, 4);
+      R(g, "#6b4226", x + 1, 58, 8, H - 58); blob(g, "#8fbdd0", x + 5, 58, 3, 3);
+      R(g, "#3f5f77", x + 2, 62, 2, 8); R(g, "#3f5f77", x + 6, 62, 2, 8); R(g, "#4e2f18", x + 4, 61, 1, H - 61);
+    } else paintWindow(g, x + 2, 57, "#4b6a52", false);
+  }
+}
+function paintTownHall(g, W, H) {
+  paintWall(g, 2, 18, W - 4, H - 18, "#f0dfb4");
+  paintRoof(g, 0, 4, W, 16, 0.4);
+  R(g, "#fff6de", 1, 19, W - 2, 2); R(g, "#fff6de", 1, 39, W - 2, 2); R(g, "#c9b47e", 1, 41, W - 2, 1);
+  for (let i = 0; i < 7; i++) {
+    const x = i * T + 5;
+    paintWindow(g, x, 25, "#3f7350", false);
+    if (i !== 3) paintWindow(g, x, H - 17, "#3f7350", i % 2 === 0);
+  }
+  /* balcone, portone, tricolore */
+  R(g, "#d9cdb4", 45, 37, 22, 3); for (let x = 46; x < 66; x += 3) R(g, "#4a4a4a", x, 32, 1, 5); R(g, "#4a4a4a", 45, 31, 22, 1);
+  paintDoor(g, 51, H - 17, 10, 17, "#5b3519");
+  R(g, "#888", 44, 22, 1, 13); R(g, "#2f8f4e", 34, 23, 3, 7); R(g, "#ffffff", 37, 23, 3, 7); R(g, "#c93a3a", 40, 23, 4, 7);
+}
+function paintWatchTower(g, W, H) {
+  const s = "#b9a585";
+  R(g, INK, 2, 8, W - 4, H - 8); R(g, s, 3, 8, W - 6, H - 8);
+  for (let y = 10; y < H; y += 5) { R(g, "#9d8a6b", 3, y, W - 6, 1); for (let x = 5 + (y % 2) * 4; x < W - 4; x += 8) R(g, "#9d8a6b", x, y, 1, 5); }
+  R(g, "#8d7a5c", W - 7, 8, 4, H - 8);
+  for (let x = 0; x < W; x += 8) { R(g, INK, x, 0, 7, 9); R(g, s, x + 1, 1, 5, 8); }
+  R(g, INK, 0, 8, W, 1); R(g, "#d3c19f", 1, 9, W - 2, 2);
+  R(g, INK, 14, 20, 4, 9); R(g, INK, 14, 35, 4, 7);
+  R(g, "#5b3519", 11, H - 15, 10, 15); blob(g, "#5b3519", 16, H - 15, 5, 3); R(g, "#3d2210", 16, H - 17, 1, 17);
+}
+
+function paintFourKings(g, W, H) {
+  const wall = "#efe6d6", night = "#1d2450", gold = "#f4c542";
+  R(g, INK, 0, 6, W, H - 6); R(g, wall, 1, 7, W - 2, H - 8); R(g, "#cfc4ae", W - 4, 7, 3, H - 8);
+  R(g, "#5b6070", 0, 4, W, 4); R(g, "#8b91a3", 0, 4, W, 1);
+  for (const x of [10, 28, 86, 104]) { R(g, INK, x - 1, 11, 14, 11); R(g, "#86b4c8", x, 12, 12, 9); R(g, "#c9e6ee", x, 12, 4, 4); R(g, INK, x + 6, 12, 1, 9); }
+  /* quattro corone sopra l'insegna */
+  for (let i = 0; i < 4; i++) {
+    const x = 45 + i * 10; R(g, gold, x, 17, 7, 4); R(g, gold, x, 14, 1, 3); R(g, gold, x + 3, 13, 1, 4); R(g, gold, x + 6, 14, 1, 3);
+    R(g, "#b8861f", x, 20, 7, 1); R(g, ["#e2475a", "#4bb0e0", "#5bc46a", "#c06be0"][i], x + 3, 18, 1, 1);
+  }
+  R(g, INK, 0, 25, W, 25); R(g, night, 1, 26, W - 2, 23); R(g, gold, 2, 27, W - 4, 1); R(g, gold, 2, 47, W - 4, 1);
+  const s = "FOUR KINGS", w = textWidth(s) * 2;
+  g.save(); g.translate(Math.floor((W - w) / 2), 31); g.scale(2, 2); drawText(g, s, 0, 1, "#0c1030"); drawText(g, s, 0, 0, gold); g.restore();
+  /* tenda e vetrine */
+  for (let x = 1; x < W - 1; x += 6) { const c = (x / 6 | 0) % 2 ? "#ffffff" : "#c93a3a"; R(g, c, x, 50, Math.min(6, W - 1 - x), 8); R(g, "#0003", x, 57, Math.min(6, W - 1 - x), 1); }
+  for (const x of [5, 35, 82, 104]) {
+    const ww = x === 35 ? 26 : x === 5 ? 26 : 19;
+    R(g, INK, x - 1, 61, ww + 2, 27); R(g, "#4d7f96", x, 62, ww, 25); R(g, "#86b4c8", x, 62, 5, 8);
+    for (let j = 0; j < 3; j++) for (let i = 1; i < ww - 3; i += 4) R(g, ["#e2475a", "#f7d05a", "#5bc46a", "#f08a3c", "#c06be0"][(i + j * 3) % 5], x + i, 65 + j * 8, 3, 5);
+  }
+  R(g, INK, 64, 60, 16, H - 60); R(g, "#2f3a44", 65, 61, 14, H - 61); R(g, "#a9d6e2", 67, 63, 10, 24); R(g, "#dff4f8", 67, 63, 3, 10); R(g, gold, 76, 76, 1, 5);
+  R(g, "#4fd07a", 68, 64, 8, 4);
+  R(g, "#8b8577", 0, H - 5, 64, 5); R(g, "#8b8577", 80, H - 5, W - 80, 5);
+}
+function paintPalazzo(g, W, H) {
+  paintWall(g, 2, 22, W - 4, H - 22, "#e8d3a4"); paintRoof(g, 0, 4, W, 20, 0.35);
+  R(g, "#fff6de", 1, 46, W - 2, 2); R(g, "#b89f6c", 1, 48, W - 2, 1);
+  for (let i = 0; i < 10; i++) paintWindow(g, i * T + 5, 31, "#7a4a35", false);
+  for (let i = 0; i < 10; i++) {
+    const x = i * T + 2, door = i === 4 || i === 5;
+    R(g, "#f7ecd0", x - 1, 54, 14, H - 54); blob(g, door ? "#5b3519" : "#5a4a3e", x + 6, 61, 5, 5); R(g, door ? "#5b3519" : "#5a4a3e", x + 1, 61, 11, H - 61);
+    if (!door) R(g, "#7a6756", x + 1, H - 12, 11, 8); else { R(g, "#7a4a2a", x + 2, 64, 9, H - 66); R(g, "#e8c15a", x + (i === 4 ? 9 : 3), 80, 1, 2); }
+    R(g, "#cbb380", x + 12, 58, 1, H - 58);
+  }
+}
+function paintChapel(g, W, H) {
+  paintWall(g, 5, 28, W - 10, H - 28, "#f1ead8");
+  for (let j = 0; j < 22; j++) { R(g, j % 5 === 4 ? "#8b3323" : "#c4573a", 40 - 6 - j * 1.6 | 0, 8 + j, 13 + (j * 3.2 | 0), 1); }
+  R(g, "#6d2519", 0, 30, W, 2); R(g, "#d9a93a", 40, 0, 1, 9); R(g, "#d9a93a", 37, 3, 7, 1);
+  blob(g, "#a08c66", 40, 24, 4); blob(g, "#7fb0c6", 40, 24, 3);
+  for (const x of [10, 24, 53, 67]) { R(g, "#fffaf0", x, 34, 4, H - 38); R(g, "#cdbf9f", x + 3, 34, 1, H - 38); R(g, "#cdbf9f", x - 1, 33, 6, 2); R(g, "#cdbf9f", x - 1, H - 6, 6, 2); }
+  R(g, "#8a6a48", 32, 44, 17, H - 47); blob(g, "#8a6a48", 40, 45, 8, 6); R(g, "#5b3519", 34, 46, 13, H - 49); R(g, "#3d2210", 40, 42, 1, H - 45);
+  for (const x of [17, 60]) { R(g, "#3f5f77", x, 46, 5, 13); blob(g, "#3f5f77", x + 2, 46, 2); }
+  R(g, "#d6cfbd", 2, H - 4, W - 4, 2); R(g, "#b3ab96", 0, H - 2, W, 2);
+}
+function paintRuins(g, W, H) {
+  const s = "#b8ab92", d = "#94876f", k = "#6f644f";
+  for (const [cx, r, top] of [[24, 17, 30], [64, 23, 12], [104, 17, 30]]) {           // tre absidi
+    R(g, k, cx - r - 1, top + 6, r * 2 + 3, H - top - 6); blob(g, k, cx, top + 8, r + 1, 9); R(g, s, cx - r, top + 7, r * 2 + 1, H - top - 9); blob(g, s, cx, top + 8, r, 8);
+    for (let y = top + 8; y < H - 3; y += 6) { R(g, d, cx - r, y, r * 2 + 1, 1); for (let x = cx - r + (y / 6 | 0) % 2 * 4; x < cx + r; x += 9) R(g, d, x, y, 1, 6); }
+    for (let x = cx - r + 2; x < cx + r - 2; x += 6) { R(g, k, x, top + 9, 4, 3); R(g, "#d3c8ae", x, top + 7, 5, 2); }
+    R(g, k, cx - 2, top + 20, 5, 14); blob(g, k, cx, top + 20, 2); R(g, "#2d2820", cx - 1, top + 21, 3, 12);
+  }
+  for (const [x, y] of [[44, 56], [84, 60], [2, 62], [121, 58]]) { R(g, k, x - 1, y - 1, 7, H - y + 1); R(g, s, x, y, 5, H - y); R(g, "#d3c8ae", x, y, 5, 2); }
+  for (const [x, y] of [[12, 74], [50, 72], [78, 75], [96, 73], [34, 75]]) { blob(g, "#3d8a4a", x, y, 5, 3); blob(g, "#6cc063", x - 1, y - 1, 2, 1); }
+}
+function paintArch(g) {
+  const s = "#d8c39a", d = "#a88f63", w = "#f3e8cc";
+  for (const x of [1, 65]) { R(g, INK, x - 1, 18, 32, 54); R(g, s, x, 18, 30, 54); R(g, d, x + 26, 18, 4, 54); for (const c of [3, 19]) { R(g, w, x + c, 24, 6, 46); R(g, d, x + c + 5, 24, 1, 46); } R(g, d, x, 67, 30, 1); }
+  R(g, INK, 30, 18, 36, 24); R(g, s, 30, 18, 36, 20);
+  for (let i = 0; i < 34; i++) { const h = Math.round(Math.sqrt(289 - (i - 17) * (i - 17))); g.clearRect(31 + i, 44 - h, 1, h + 30); R(g, w, 31 + i, 42 - h, 1, 2); }
+  R(g, INK, 0, 11, 96, 8); R(g, w, 0, 12, 96, 3); R(g, d, 0, 15, 96, 3);
+  R(g, INK, 25, 0, 46, 12); R(g, s, 26, 1, 44, 11); R(g, w, 26, 1, 44, 2); R(g, d, 33, 5, 30, 4);
+  for (const x of [6, 86]) { R(g, w, x, 5, 4, 7); blob(g, w, x + 2, 4, 2); }
+}
+function paintSanctuary(g, W, H) {
+  const b = "#c98f66", l = "#f2e6c8", d = "#8a5a3e", c = "#7a93a0";
+  R(g, INK, 5, 88, W - 10, H - 88); R(g, b, 6, 89, W - 12, H - 89);
+  for (let y = 92; y < H; y += 4) R(g, "#b97f57", 6, y, W - 12, 1);
+  paintRoof(g, 2, 74, W - 4, 16, 0.5);
+  /* tamburo e cupola */
+  R(g, INK, 48, 44, 65, 34); R(g, l, 49, 45, 63, 32); R(g, "#d2c29b", 104, 45, 8, 32); R(g, "#fff8e4", 46, 43, 69, 2); R(g, d, 46, 45, 69, 1); R(g, d, 48, 74, 65, 1);
+  for (const x of [55, 69, 84, 98]) { R(g, "#37576d", x, 54, 8, 15); blob(g, "#37576d", x + 4, 54, 4); R(g, "#86b4c8", x + 1, 54, 2, 6); }
+  for (let j = 0; j < 28; j++) { const w = Math.round(30 * Math.sqrt(1 - Math.pow((27 - j) / 28, 2))); R(g, INK, 80 - w - 1, 15 + j, w * 2 + 3, 1); R(g, c, 80 - w, 15 + j, w * 2 + 1, 1); R(g, "#a9bec7", 80 - w + 2, 15 + j, w >> 1, 1); for (const k of [-0.5, 0, 0.5]) R(g, "#566c78", Math.round(80 + w * k), 15 + j); }
+  R(g, INK, 75, 5, 11, 12); R(g, l, 76, 6, 9, 11); R(g, "#37576d", 79, 9, 3, 6); R(g, "#d9a93a", 80, 0, 1, 6); R(g, "#d9a93a", 78, 2, 5, 1);
+  /* facciata */
+  R(g, l, 5, 89, W - 10, 3); R(g, l, 5, 118, W - 10, 3); R(g, d, 5, 121, W - 10, 1);
+  for (const x of [8, 32, 56, 96, 120, 144]) { R(g, l, x, 92, 8, H - 95); R(g, "#d2c29b", x + 6, 92, 2, H - 95); }
+  for (const x of [18, 42, 106, 130]) { R(g, l, x, 99, 11, 15); R(g, "#37576d", x + 2, 101, 7, 12); R(g, l, x, 127, 11, 24); R(g, d, x + 2, 129, 7, 20); R(g, "#e9e2d0", x + 4, 133, 3, 14); }
+  for (let j = 0; j < 12; j++) R(g, j === 11 ? d : l, 80 - 4 - j * 2, 90 + j, 9 + j * 4, 1);
+  R(g, l, 66, 124, 29, H - 124); blob(g, d, 80, 131, 10, 6); R(g, INK, 69, 131, 23, H - 131); R(g, "#7a4a2a", 70, 132, 10, H - 136); R(g, "#7a4a2a", 81, 132, 10, H - 136);
+  R(g, "#e8c15a", 78, 144, 1, 3); R(g, "#e8c15a", 82, 144, 1, 3);
+  R(g, "#e6dfce", 60, H - 4, 41, 2); R(g, "#b8ae98", 57, H - 2, 47, 2);
+}
+function paintSpireTower(g, W, H) {
+  const b = "#b9704c", l = "#ecdcb9", d = "#7d452e";
+  R(g, INK, 2, 58, W - 4, H - 58); R(g, b, 3, 58, W - 6, H - 58);
+  for (let y = 60; y < H; y += 4) { R(g, "#a55f3e", 3, y, W - 6, 1); }
+  R(g, d, W - 7, 58, 4, H - 58); R(g, "#cf8963", 4, 58, 3, H - 58);
+  for (let y = 58; y < H - 20; y += 34) {
+    R(g, l, 1, y, W - 2, 3); R(g, d, 1, y + 3, W - 2, 1); for (let x = 3; x < W - 4; x += 5) R(g, l, x, y + 4, 3, 2);
+    for (const x of [9, 18]) { R(g, "#3a2c28", x, y + 13, 5, 13); blob(g, "#3a2c28", x + 2, y + 13, 2); }
+  }
+  blob(g, INK, 16, 48, 9); R(g, INK, 1, 42, W - 2, 16); R(g, b, 2, 43, W - 4, 14); blob(g, "#fffaf0", 16, 50, 6); R(g, INK, 16, 46, 1, 5); R(g, INK, 16, 50, 4, 1);
+  for (let x = 1; x < W - 2; x += 6) { R(g, INK, x, 38, 5, 5); R(g, l, x + 1, 39, 3, 4); }
+  for (let j = 0; j < 34; j++) { const w = Math.floor(j * 0.33); R(g, INK, 16 - w - 1, 6 + j, w * 2 + 3, 1); R(g, "#c8c0ae", 16 - w, 6 + j, w * 2 + 1, 1); R(g, "#eee6d2", 16 - w, 6 + j, Math.max(1, w), 1); }
+  R(g, "#d9a93a", 16, 0, 1, 7); R(g, "#d9a93a", 14, 2, 5, 1);
+}
+const SUITS = ["#d8402f", "#2b2f45", "#e08a2a", "#2f7a45"];
+function paintKing(g, color, i) {                                    // i quattro re appesi al muro
+  R(g, "#8a5a2a", 0, 0, 14, 19); R(g, "#fff8e4", 1, 1, 12, 17);
+  R(g, "#f4c542", 4, 4, 6, 2); R(g, "#f4c542", 4, 2, 1, 2); R(g, "#f4c542", 7, 2, 1, 2); R(g, "#f4c542", 9, 2, 1, 2);
+  R(g, ["#f2c49b", "#a86d45", "#e0a878", "#7a4a30"][i], 4, 6, 6, 4); R(g, INK, 5, 7); R(g, INK, 8, 7);
+  R(g, i % 2 ? "#4a3428" : "#e8e4da", 4, 9, 6, 3); R(g, color, 3, 12, 8, 5); R(g, "#f4c542", 6, 12, 2, 5);
+}
+
+function buildProps() {
+  const make = (w, h, paint) => { const [c, g] = makeCanvas(w, h); paint(g); return c; };
+  const round = (dark, mid, light, hi) => make(22, 29, g => {
+    g.globalAlpha = 0.22; blob(g, "#0b2a18", 11, 26, 9, 2); g.globalAlpha = 1;
+    R(g, "#4e331f", 9, 19, 5, 9); R(g, "#7a5233", 10, 19, 2, 8);
+    blob(g, "#17402a", 11, 11, 10); blob(g, dark, 11, 11, 9); blob(g, mid, 10, 9, 7); blob(g, light, 8, 7, 4);
+    for (const [x, y] of [[6, 5], [10, 6], [7, 9], [13, 9], [5, 13], [11, 13], [16, 12]]) R(g, hi, x, y, 2, 1);
+    for (const [x, y] of [[4, 16], [9, 17], [14, 16], [17, 8]]) R(g, "#17402a", x, y, 2, 1);
+  });
+  SPR.trees = [
+    round("#2a7040", "#3d9150", "#5bb05c", "#86d077"),
+    make(16, 42, g => {                                             // pioppo cipressino
+      g.globalAlpha = 0.22; blob(g, "#0b2a18", 8, 39, 7, 2); g.globalAlpha = 1;
+      R(g, "#5a3d26", 7, 33, 3, 8);
+      blob(g, "#17402a", 8, 18, 7, 18); blob(g, "#2f7a45", 8, 18, 6, 17); blob(g, "#479c52", 7, 16, 4, 13); blob(g, "#6fbf63", 6, 13, 2, 8);
+      for (let y = 6; y < 33; y += 5) { R(g, "#17402a", 10, y, 2, 1); R(g, "#17402a", 6, y + 3, 2, 1); }
+    }),
+    round("#35662f", "#5c8b36", "#84ab43", "#b2cc62")
+  ];
+  SPR.lamp = make(12, 34, g => {
+    g.globalAlpha = 0.2; blob(g, "#000", 6, 32, 4, 1); g.globalAlpha = 1;
+    R(g, "#26332d", 5, 9, 2, 23); R(g, "#26332d", 3, 30, 6, 3); R(g, "#26332d", 2, 1, 8, 2); R(g, "#26332d", 4, 0, 4, 1);
+    R(g, "#ffe9a0", 3, 3, 6, 6); R(g, "#fffbe4", 4, 4, 2, 3); R(g, "#26332d", 3, 9, 6, 1);
+  });
+  SPR.bench = make(30, 14, g => {
+    R(g, "#0002", 1, 12, 28, 2);
+    for (const y of [0, 3]) { R(g, "#a26b3b", 1, y, 28, 2); R(g, "#c48a52", 1, y, 28, 1); }
+    R(g, "#8a5830", 0, 7, 30, 3); R(g, "#c48a52", 0, 7, 30, 1); R(g, "#33403a", 3, 0, 2, 13); R(g, "#33403a", 25, 0, 2, 13);
+  });
+  SPR.planter = make(16, 18, g => {
+    R(g, "#8d8474", 1, 10, 14, 7); R(g, "#cfc6b2", 1, 9, 14, 2); R(g, "#ada38f", 2, 11, 11, 5);
+    blob(g, "#2f7a45", 8, 6, 6, 4); blob(g, "#4aa05a", 7, 5, 4, 2);
+    for (const [x, y, c] of [[3, 5, "#e2475a"], [7, 3, "#f7d05a"], [11, 5, "#e2475a"], [9, 7, "#fff"], [5, 8, "#f7d05a"]]) R(g, c, x, y, 2, 2);
+  });
+  SPR.hedge = make(16, 18, g => {
+    R(g, "#1d4a2e", 0, 1, 16, 17); R(g, "#2f7a45", 0, 1, 16, 12); R(g, "#4b9d57", 0, 0, 16, 6);
+    for (const [x, y] of [[2, 2], [7, 1], [12, 3], [5, 5]]) R(g, "#79c46d", x, y, 2, 1);
+    for (const [x, y] of [[1, 8], [6, 10], [11, 8], [14, 11]]) R(g, "#1d4a2e", x, y, 2, 1);
+  });
+  SPR.statue = make(14, 30, g => {
+    R(g, "#8c877c", 1, 20, 12, 9); R(g, "#c9c4b6", 0, 19, 14, 2); R(g, "#aaa598", 2, 21, 8, 7);
+    R(g, "#8c877c", 4, 1, 6, 6); R(g, "#dcd8cc", 5, 1, 4, 5); R(g, "#dcd8cc", 3, 7, 8, 12); R(g, "#a7a294", 8, 7, 3, 12); R(g, "#f2efe6", 4, 8, 2, 9); R(g, "#a7a294", 5, 12, 5, 1);
+  });
+  SPR.sign = make(16, 17, g => {
+    R(g, "#5b3a20", 3, 10, 2, 7); R(g, "#5b3a20", 11, 10, 2, 7);
+    R(g, "#4a2e18", 0, 1, 16, 11); R(g, "#d9a765", 1, 2, 14, 9); R(g, "#eec586", 1, 2, 14, 1);
+    R(g, "#7a5230", 3, 5, 10, 1); R(g, "#7a5230", 3, 8, 7, 1);
+  });
+  SPR.railing = make(64, 11, g => { R(g, "#8c877c", 0, 2, 64, 9); R(g, "#d5d0c4", 0, 1, 64, 3); for (let x = 2; x < 64; x += 8) R(g, "#5f5b52", x, 5, 3, 5); });
+  SPR.crate = make(16, 15, g => {
+    R(g, "#5b3a20", 0, 4, 16, 11); R(g, "#c48a52", 1, 5, 14, 9); R(g, "#8a5830", 1, 8, 14, 1); R(g, "#8a5830", 1, 11, 14, 1);
+    for (let i = 0; i < 7; i++) { const c = ["#d8402f", "#ef8a2a", "#6cb04a"][i % 3], x = i < 4 ? 1 + i * 4 : 2 + (i - 4) * 4, y = i < 4 ? 3 : 0; R(g, c, x, y, 3, 3); R(g, "#ffffff88", x, y); }
+  });
+  SPR.counter = make(16, 20, g => { R(g, INK, 0, 0, 16, 20); R(g, "#e9dcc0", 0, 1, 16, 6); R(g, "#fff6de", 0, 1, 16, 1); R(g, "#1d2450", 0, 8, 16, 11); R(g, "#f4c542", 0, 10, 16, 1); R(g, "#2f3a78", 2, 12, 12, 5); });
+  SPR.register = make(14, 12, g => { R(g, INK, 1, 3, 12, 9); R(g, "#6f7680", 2, 4, 10, 7); R(g, INK, 3, 0, 8, 4); R(g, "#7fe08a", 4, 1, 6, 2); for (const x of [4, 7, 10]) R(g, "#e9e6dc", x - 1, 7, 2, 2); });
+  SPR.fridge = make(16, 32, g => {
+    R(g, INK, 0, 0, 16, 32); R(g, "#e6ebee", 1, 1, 14, 30); R(g, "#d8402f", 1, 1, 14, 4); R(g, "#2f5f7a", 2, 6, 12, 22);
+    for (let j = 0; j < 3; j++) { for (let i = 0; i < 4; i++) { const c = ["#5bc46a", "#f08a3c", "#f7d05a", "#e2475a", "#7fd0f0"][(i + j * 2) % 5]; R(g, c, 3 + i * 3, 9 + j * 7, 2, 4); R(g, "#fff", 3 + i * 3, 8 + j * 7, 1, 1); } R(g, "#a9d6e2", 2, 13 + j * 7, 12, 1); }
+    R(g, "#9fc6d6", 3, 6, 1, 22); R(g, "#7a8288", 13, 14, 1, 7);
+  });
+  SPR.shelves = [["#e2475a", "#f7d05a", "#f08a3c"], ["#f7d05a", "#d8402f", "#4b78c2"], ["#5bc46a", "#c06be0", "#e9e6dc"]].map((cs, k) => make(16, 27, g => {
+    R(g, INK, 0, 0, 16, 27); R(g, "#8a5830", 1, 1, 14, 25); R(g, "#c48a52", 1, 1, 14, 2);
+    for (let j = 0; j < 3; j++) { R(g, "#4e2f18", 1, 4 + j * 8, 14, 6); for (let i = 0; i < 4; i++) R(g, cs[(i + j + k) % 3], 2 + i * 3 + (i > 1 ? 1 : 0), 5 + j * 8 - (i + j) % 2, 2, 5 + (i + j) % 2); R(g, "#c48a52", 1, 10 + j * 8, 14, 1); }
+  }));
+  SPR.barrier = make(16, 18, g => {
+    R(g, "#44474d", 2, 4, 2, 13); R(g, "#44474d", 12, 4, 2, 13);
+    for (const y of [3, 10]) { R(g, "#fff", 0, y, 16, 5); for (let i = 0; i < 16; i += 8) R(g, "#d8402f", i, y, 4, 5); }
+    R(g, "#ffb52e", 1, 0, 4, 3); R(g, "#ffb52e", 11, 0, 4, 3);
+  });
+}
+function drawFountain(g, px, py, time) {
+  const cx = px + 16, cy = py + 18;
+  blob(g, "#7b7468", cx, cy, 16, 12); blob(g, "#ded7c6", cx, cy - 1, 15, 11); blob(g, "#8d8678", cx, cy - 1, 12, 8);
+  blob(g, "#4b93c4", cx, cy, 12, 7);
+  const f = Math.floor(time * 6) % 4;
+  for (let i = 0; i < 3; i++) R(g, "#a7d8ee", cx - 9 + ((i * 7 + f * 2) % 18), cy + 2 + i, 4, 1);
+  R(g, "#8d8678", cx - 2, cy - 12, 5, 13); R(g, "#ded7c6", cx - 2, cy - 12, 2, 13);
+  blob(g, "#8d8678", cx, cy - 12, 7, 3); blob(g, "#ded7c6", cx, cy - 13, 7, 2);
+  R(g, "#d8f1fb", cx, cy - 19 + (f % 2), 1, 6);
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) R(g, "#d8f1fb", cx + s * (3 + i * 2), cy - 14 + i * i + ((f + i) % 2), 1, 2);
+}
+
+/* ---------- 6. GRAFICA: PERSONAGGI ---------- */
+// o contorno, h/H capelli, s pelle, e occhi, r sciarpa, c/C maglia, k zaino, p pantaloni, b scarpe
+const BODY = {
+  down: ["................",".....oooooo.....","....ohhhhhho....","...ohhHHhhhho...","...ohHhhhhhho...","...ohhhhhhhho...",
+         "...ohsshhssho...","...osesssseso...","...osesssseso...","...oossssssoo...","....orrrrrro....","...occccccrco...",
+         "..osoccccrcoso..","..osoCccccCoso..","...ooccccccoo...","....oppppppo...."],
+  up:   ["................",".....oooooo.....","....ohhhhhho....","...ohhHHhhhho...","...ohHhhhhhho...","...ohhhhhhhho...",
+         "...ohhhhhhhho...","...ohhhhhhhho...","...ohhhhhhhho...","...oohhhhhhoo...","....orrrrrro....","...ockkkkkkco...",
+         "..osokkkkkkoso..","..osokKKKKkoso..","...ookkkkkkoo...","....oppppppo...."],
+  left: ["................",".....oooooo.....","....ohhhhhho....","...ohhHHhhhho...","...ohHhhhhhho...","...ohhhhhhhho...",
+         "...osshhhhhho...","...osesshhhho...","...osesssshho...","....ossssshoo...","....orrrrrro....","....occccckko...",
+         "....occssckko...","....ocCssCkko...","....occccccoo...","....oppppppo...."]
+};
+const LEGS = {
+  front: [["....oppooppo....","....obboobbo....",".....oo..oo....."],
+          ["....oppooppo....","....obboooo.....",".....oo........."],
+          ["....oppooppo....",".....oooobbo....",".........oo....."]],
+  side:  [[".....oppppo.....",".....obbbbo.....","......oooo......"],
+          ["....oppooppo....","...obbo..obbo...","....oo....oo...."],
+          [".....oppppo.....","....obbobbo.....",".....oo.oo......"]]
+};
+const LOOKS = {
+  hero:   { o: "#2b2230", h: "#5a3524", H: "#8c5a3c", s: "#f2c49b", e: "#2b2230", r: "#d63f35", c: "#3f86c6", C: "#2c659c", k: "#d9a03c", K: "#b37c22", p: "#3a4568", b: "#7a3f2a" },
+  rosina: { o: "#2b2230", h: "#b9b9c4", H: "#e8e8ee", s: "#efc3a0", e: "#2b2230", r: "#f3ead6", c: "#8d5aa0", C: "#6d4180", k: "#8d5aa0", K: "#6d4180", p: "#6d4180", b: "#4a3340" },
+  gino:   { o: "#2b2230", h: "#2f4a73", H: "#d9a93a", s: "#e8b48c", e: "#2b2230", r: "#efe6d2", c: "#50705a", C: "#3a5543", k: "#50705a", K: "#3a5543", p: "#6a5a48", b: "#3a2a22" }
+};
+const CHAR_CACHE = {};
+function charSprite(look, dir, frame) {
+  const key = look + dir + frame;
+  if (CHAR_CACHE[key]) return CHAR_CACHE[key];
+  const [c, g] = makeCanvas(16, 20), pal = LOOKS[look], side = dir === "left" || dir === "right";
+  if (dir === "right") { g.translate(16, 0); g.scale(-1, 1); }
+  const rows = BODY[side ? "left" : dir].concat(LEGS[side ? "side" : "front"][frame]);
+  rows.forEach((row, y) => { for (let x = 0; x < 16; x++) if (row[x] !== ".") R(g, pal[row[x]], x, y); });
+  (pal.acc || []).forEach(a => paintAccessory(g, side ? "left" : dir, a));
+  return CHAR_CACHE[key] = c;
+}
+
+/* ---------- 6b. PERSONAGGI DEL GIOCO ----------
+   name: nome mostrato - look: aspetto - first: prima chiacchierata - again: frasi successive, a rotazione */
+const mk = (h, H, s, c, C, p, r, acc = []) => ({ o: "#2b2230", e: "#2b2230", h, H, s, c, C, p, r, k: C, K: c, b: "#3a2f33", acc });
+Object.assign(LOOKS, {
+  mazo:    mk("#3a2a22", "#6b4a36", "#f0c39a", "#c0392b", "#8e2a20", "#33405c", "#c0392b", [["cap", "#22304f", "#3c5488"]]),
+  dossi:   mk("#6a4428", "#96683e", "#f2c8a2", "#2f8f6a", "#206a4d", "#4a4f5c", "#e9e4d4", [["glasses"]]),
+  cata:    mk("#7a3b22", "#b0603a", "#f4cda8", "#e8a33a", "#b97c22", "#3f5f86", "#fff3d6"),
+  simo:    mk("#c79a4a", "#ead08a", "#f0c39a", "#8a7bb5", "#66588f", "#5c6b52", "#8a7bb5", [["messy", "#c79a4a"], ["sleepy"]]),
+  mafi:    mk("#241f26", "#4c4450", "#e8b88e", "#2d2f3a", "#1c1d26", "#4a6a94", "#d9d9e0", [["shades"]]),
+  rava:    mk("#8a5a32", "#b98350", "#f2c8a2", "#3b78c2", "#2a5890", "#5a4a3e", "#f0f0f0", [["beard", "#7a4d2a"]]),
+  duzio:   mk("#2e2622", "#5a4a40", "#eebd94", "#4f9a4a", "#387236", "#3a3f4e", "#f2d15a", [["cap", "#c93a3a", "#e8695c"]]),
+  bangla:  mk("#1c1a20", "#403c48", "#b57a4e", "#2a4c8f", "#1d3566", "#3a3f4e", "#f4c542", [["beard", "#1c1a20"]]),
+  fuma:    mk("#4a3a30", "#7a604e", "#efc09a", "#6f7680", "#525862", "#2f3542", "#a9b0ba", [["beard", "#4a3a30"], ["beanie", "#d06a34", "#ef9358"]]),
+  stefano: mk("#1f1b20", "#47404a", "#eab98f", "#f1efe8", "#c9c5b8", "#2f3542", "#2f8f4e", [["shades"]]),
+  villa:   mk("#5c3a24", "#8a5c3c", "#f2c49b", "#e2622f", "#ac4419", "#4f5a45", "#ffe2a8", [["beard", "#5c3a24"]]),
+  kader:   mk("#17141a", "#37313c", "#6f4329", "#f2c230", "#c4951a", "#2b3a5c", "#ffffff"),
+  mammola: mk("#7a6a5a", "#a89684", "#eebd94", "#7a2f6e", "#58204f", "#3a3a46", "#e8c15a", [["cap", "#6b5a48", "#8f7a62"]]),
+  gio:     mk("#c2482a", "#ee7a4c", "#f4cda8", "#37b5a5", "#24867a", "#c03a78", "#f7d05a", [["messy", "#c2482a"], ["glasses"]]),
+  gamba:   mk("#6b4a34", "#8e6a4e", "#f2c8a2", "#8fae5a", "#6a8640", "#7a5a40", "#f6ecd2", [["mushroom"]])
+});
+const PEOPLE = {
+  rosina: { name: "Nonna Rosina" }, gino: { name: "Gino" },
+  mazo: { name: "Mazo",
+    first: ["Oh, eccoti! Io sono Mazo.", "Terno d'Isola la giri in cinque minuti, ma per conoscerla ci vuole una vita.", "Se cerchi Dossi è qui in piazza. Come sempre."],
+    again: ["Hai già fatto un salto a Presezzo? È a due passi, verso est.", "Il treno passa, io resto. È il mio motto.", "Nei campi sotto la strada si muove qualcosa. Io non ci vado, ti guardo da qui."] },
+  dossi: { name: "Dossi",
+    first: ["Dossi, piacere. Mazo ti ha già parlato di me? Non credere a tutto.", "Sto contando i selvatici che passano. Per ora sono a zero, ma ho appena iniziato."],
+    again: ["A che numero ero? Ecco, mi hai fatto perdere il conto.", "Il campanile di Terno si vede da lontano. Se ti perdi, cerca quello."] },
+  cata: { name: "Cata",
+    first: ["Ciao! Qui sei alle Ghiaie. Io sono Cata.", "Senti l'acqua? È il Brembo, giusto dietro gli alberi.", "Ho trovato un sasso perfetto per rimbalzare. Non lo lancio, lo tengo."],
+    again: ["Sette rimbalzi. Il mio record è sette. Dillo in giro.", "A sud c'è Bonate Sotto, a nord Presezzo. Io sto bene in mezzo."] },
+  simo: { name: "Simo (il rimasto)",
+    first: ["...", "Ah, ciao. Sei qui da tanto? Io credo di sì. Cioè, io.", "Mi chiamano il rimasto. Sono rimasto fermo a guardare la cupola e si è fatta sera."],
+    again: ["Ma tu non eri già passato? Oppure devi ancora passare?", "Aspetto un amico. Non ricordo chi, ma quando arriva lo riconosco.", "Porta Nuova. Però è del Settecento. Ci penso da stamattina."] },
+  mafi: { name: "Mafi",
+    first: ["Mafi. Verdello la controllo io, tranquillo.", "Se vuoi uscire dal paese: a nord c'è Bonate Sotto, a sud Treviglio."],
+    again: ["Tutto sotto controllo. Più o meno.", "Rava e Duzio li hai visti? Uno è qui in piazza, l'altro sarà al parco."] },
+  rava: { name: "Rava",
+    first: ["Uè, Rava! Cioè, sono io Rava. Tu chi sei?", "Stavo per offrirti un caffè, ma il bar è chiuso da martedì."],
+    again: ["Pota, ancora chiuso. Io comunque aspetto.", "Se vai al parco saluta Duzio. E digli che mi deve un caffè."] },
+  duzio: { name: "Duzio",
+    first: ["Sssh! Sono Duzio. C'era un selvatico dietro la statua.", "O forse era la statua. Con questa luce non si capisce."],
+    again: ["Rava dice che gli devo un caffè? Era lui che lo doveva a me!", "Il parco è il posto migliore di Verdello. Non dirlo a nessuno."] },
+  bangla: { name: "Il bangla",
+    first: ["Benvenuto al FOUR KINGS! Entra, entra.", "Quando gli altri chiudono, noi siamo aperti. È tutto qui il segreto.", "I quattro re al muro? Lunga storia. Un giorno te la racconto."],
+    again: ["Presto metterò in vendita roba utile contro i selvatici. Ripassa!", "Gio e Gamba di fungo girano tra gli scaffali da un'ora. Non hanno ancora comprato niente.", "Conosco tutti in paese. E tutti conoscono me."] },
+  gio: { name: "Gio Pazzo", quick: true,
+    first: ["AH! Mi hai spaventato! Sono Gio. Gio Pazzo!", "Sto facendo il giro del negozio al contrario. Per vedere se cambia qualcosa.", "Cambia tutto!"],
+    again: ["Quarantadue giri! Il bangla dice che consumo il pavimento.", "Ho comprato una pila per la torcia. Ora mi serve una torcia."] },
+  gamba: { name: "Gamba di fungo",
+    first: ["Gamba di fungo, per gli amici. Quindi anche per te.", "Cerco i porcini. Qui li hanno solo secchi, ma non mi arrendo."],
+    again: ["Dopo la pioggia vado nei campi di Ghiaie. Lì sì che si trova roba.", "Il cappello? L'ho sempre avuto. Credo."] },
+  fuma: { name: "Fuma",
+    first: ["Fuma. Benvenuto a Bonate Sotto.", "Oltre il ponte c'è Verdello. Se hai tempo passa prima a Santa Giulia, qui sotto."],
+    again: ["C'è nebbia oggi? No? Strano.", "Le absidi di Santa Giulia sono lì da novecento anni. Noi ci lamentiamo dopo dieci minuti."] },
+  stefano: { name: "Stefàno", roams: true,
+    first: ["Stefàno. Con l'accento sulla A, mi raccomando.", "Non sto mai fermo in un paese solo. Oggi qui, domani chissà."],
+    again: ["Ancora tu! O mi segui, o ti seguo io.", "Hai detto Stèfano? No? Mi era sembrato."] },
+  villa: { name: "Marco Villa Pancio", roams: true,
+    first: ["Marco Villa Pancio, nome completo. Gli amici scelgono il pezzo che preferiscono.", "Sto provando a girare tutti i paesi in un giorno. Sono al secondo. Da ieri."],
+    again: ["Sai dove si mangia bene? Dappertutto, qui. È quello il problema.", "Ci si rivede al prossimo paese!"] },
+  kader: { name: "Kader", roams: true,
+    first: ["Ehi! Kader, piacere.", "Tieni premuto B e corri, così stai al mio passo. Forse.", "Conosco tutte le scorciatoie tra l'Isola e la Bassa."],
+    again: ["Da Terno a Caravaggio a piedi. Riscaldamento, praticamente.", "Se passi da Presezzo, fermati al FOUR KINGS. Ci trovi sempre qualcuno."] },
+  mammola: { name: "Er Mammola", roams: true,
+    first: ["Aò! Er Mammola, piacere mio.", "So' venuto su pe' du' giorni e nun me ne so' più annato. Colpa de li casoncelli."],
+    again: ["Qua la nebbia se taja cor cortello. Ma ce se sta bene.", "Tu di' \"pota\" e te capiscono tutti. L'ho imparato er primo giorno."] }
+};
+const ROAMERS = Object.keys(PEOPLE).filter(id => PEOPLE[id].roams);
+const talkCount = {};
+
+let npcs = [];
+const makeNpc = (id, x, y, dir, wander) => ({ id, name: PEOPLE[id].name, look: id, x, y, dir, home: dir, hx: x, hy: y, wander: !!wander,
+  quick: !!PEOPLE[id].quick, timer: 1 + Math.random() * 2, px: x * T, py: y * T, moving: false, t: 0, fromX: x, fromY: y, foot: 0 });
+const npcAt = (x, y) => npcs.find(n => n.x === x && n.y === y);
+
+// Personaggi della mappa + quelli che girano per i paesi, rimescolati a ogni arrivo
+function spawnNpcs(d) {
+  npcs = d.def.npcs.map(a => makeNpc(...a));
+  if (d.def.indoor) return;
+  let here = ROAMERS.filter(() => Math.random() < 0.4);
+  if (!here.length) here = [ROAMERS[Math.floor(Math.random() * ROAMERS.length)]];
+  const tiles = [...d.reach].filter(i => !d.tall[i] && !d.warps.has(i));
+  const paved = tiles.filter(i => [G.PIAZZA, G.PAVE, G.PATH].includes(d.ground[i]));
+  for (const id of here) for (let k = 0; k < 60; k++) {
+    const list = Math.random() < 0.8 && paved.length ? paved : tiles, i = list[Math.floor(Math.random() * list.length)];
+    const x = i % d.def.w, y = Math.floor(i / d.def.w);
+    if (Math.abs(x - state.x) + Math.abs(y - state.y) < 4 || npcAt(x, y)) continue;
+    npcs.push(makeNpc(id, x, y, "down", true)); break;
+  }
+}
+function moveNpcs(dt, decide) {
+  for (const n of npcs) {
+    if (n.moving) {
+      n.t += dt / (n.quick ? 0.17 : 0.34);
+      if (n.t >= 1) n.moving = false;
+      const k = Math.min(1, n.t);
+      n.px = (n.fromX + (n.x - n.fromX) * k) * T; n.py = (n.fromY + (n.y - n.fromY) * k) * T;
+      continue;
+    }
+    if (!decide || (n.timer -= dt) > 0) continue;
+    if (!n.wander) { n.timer = 2 + Math.random() * 3; n.dir = Math.random() < 0.5 ? n.home : ["down", "left", "right"][Math.floor(Math.random() * 3)]; continue; }
+    n.timer = n.quick ? Math.random() * 0.5 : Math.random() < 0.6 ? 0.05 : 0.8 + Math.random() * 2;
+    if (Math.random() < 0.45) n.dir = Object.keys(DIRS)[Math.floor(Math.random() * 4)];
+    const [dx, dy] = DIRS[n.dir], x = n.x + dx, y = n.y + dy;
+    if (!isFree(x, y) || (x === state.x && y === state.y) || (player.moving && x === player.fromX && y === player.fromY)
+      || warps.has(idx(x, y)) || isTall(x, y) || Math.abs(x - n.hx) + Math.abs(y - n.hy) > 7) { n.dir = Object.keys(DIRS)[Math.floor(Math.random() * 4)]; continue; }
+    Object.assign(n, { fromX: n.x, fromY: n.y, x, y, moving: true, t: 0, foot: n.foot ^ 1 });
+  }
+}
+const npcFrame = n => n.moving && n.t < 0.55 ? 1 + n.foot : 0;
+
+/* accessori disegnati sopra il corpo base (viste: down, up, lato sinistro) */
+function paintAccessory(g, view, [kind, a, b]) {
+  const D = "#2b2230", front = view === "down", side = view === "left";
+  if (kind === "cap" || kind === "beanie") {
+    R(g, a, 5, 2, 6, 1); R(g, a, 4, 3, 8, 3); R(g, b, 5, 2, 3, 1); R(g, b, 4, 3, 2, 2);
+    if (kind === "beanie") { R(g, b, 4, 5, 8, 1); R(g, D, 6, 0, 4, 1); R(g, b, 7, 0, 2, 2); }
+    else if (front) R(g, D, 3, 6, 10, 1); else if (side) { R(g, D, 1, 6, 7, 1); R(g, a, 2, 5, 3, 1); }
+  } else if (kind === "mushroom") {
+    R(g, D, 2, 1, 12, 6); R(g, D, 4, 0, 8, 1); R(g, D, 1, 3, 14, 3); R(g, "#d8402f", 3, 1, 10, 4); R(g, "#d8402f", 2, 3, 12, 2); R(g, "#a82a1e", 2, 5, 12, 1);
+    for (const [x, y] of [[4, 2], [9, 1], [11, 3], [6, 4]]) R(g, "#fff6e4", x, y, 2, 1 + (x & 1));
+  } else if (kind === "messy") {
+    for (const [x, y, h] of [[3, 1, 3], [5, 0, 2], [8, 0, 2], [11, 0, 3], [2, 4, 1], [13, 4, 1]]) R(g, a, x, y, 1, h);
+  } else if (kind === "glasses" || kind === "shades") {
+    const lens = kind === "shades" ? D : "#bfe6f2";
+    if (front) { R(g, D, 4, 7, 8, 1); R(g, D, 4, 7, 3, 2); R(g, D, 9, 7, 3, 2); R(g, lens, 5, 7, 1, 1); R(g, lens, 10, 7, 1, 1); if (lens !== D) { R(g, lens, 5, 8); R(g, lens, 10, 8); } }
+    else if (side) { R(g, D, 4, 7, 5, 1); R(g, D, 4, 7, 2, 2); R(g, lens, 5, 7); }
+  } else if (kind === "beard") {
+    if (front) { R(g, a, 5, 9, 6, 1); R(g, a, 4, 8, 1, 1); R(g, a, 11, 8, 1, 1); } else if (side) { R(g, a, 5, 9, 4, 1); R(g, a, 7, 8, 1, 1); }
+  } else if (kind === "sleepy") {
+    if (front) { R(g, "#d9a882", 5, 7); R(g, "#d9a882", 10, 7); } else if (side) R(g, "#d9a882", 5, 7);
+  }
+}
+
+function npcLines(n) {
+  const f = state.flags, s = state.stats, who = PEOPLE[n.id];
+  if (who.first) {                                                  // chiacchiere scritte in PEOPLE
+    if (!f[n.id]) return who.first;
+    const k = talkCount[n.id] = (talkCount[n.id] ?? -1) + 1;
+    return [who.again[k % who.again.length]];
+  }
+  if (n.id === "rosina") {
+    if (!f.rosina) return [
+      "Ciao, bella gioia! Benvenuto in Piazza Monsignor Grassi.",
+      "Quella alle mie spalle è la chiesa dei Santi Pietro e Paolo. Il 29 giugno si fa festa grande!",
+      "Ma stai attento: da qualche giorno, nell'erba alta verso la stazione, si muovono dei... selvatici.",
+      "Se vuoi saperne di più chiedi al Gino. È là vicino alla fontana, come sempre."
+    ];
+    if (s.encounters === 0) return ["Non hai ancora visto un selvatico? Segui Viale Marconi verso ovest, fino ai campi."];
+    if (s.encounters < 5) return ["Pota, ne hai visto uno davvero?", "E non sei nemmeno scappato! Mangia qualcosa, che sei pallido."];
+    return [`Già ${s.encounters} selvatici! Tra un po' ne sai più del Gino.`];
+  }
+  if (!f.gino) return [
+    "Pota, un'altra faccia nuova! Io sono il Gino. Quarant'anni in ferrovia.",
+    "La stazione è in fondo a Viale Marconi, a ovest. È lì dal 1857.",
+    "A essere precisi è già Verdellino. Ma qui in piazza non dirlo a voce alta.",
+    "I selvatici stanno nell'erba alta, sopra e sotto la stazione. Tieni premuto B e corri, se hai fretta."
+  ];
+  if (s.encounters === 0) return ["Allora? L'erba alta non viene mica qui da te!"];
+  return ["Li hai visti, eh? Quando passa il treno si agitano tutti.", "Presto servirà qualcosa per farseli amici. Ci sto lavorando in cantina."];
+}
+
+/* ---------- 7. STATO DELLA PARTITA E SALVATAGGIO ---------- */
+const SAVE_KEY = "verdello-rpg-save";
+const SAVE_VERSION = 2;
+// Conversioni tra formati: chi aggiorna il gioco non perde la partita
+const MIGRATIONS = {
+  1: s => ({ ...s, v: 2, map: "verdello" })                         // Fase 1: esisteva solo Verdello
+};
+const newState = () => ({
+  v: SAVE_VERSION, map: SPAWN.map, x: SPAWN.x, y: SPAWN.y, dir: SPAWN.dir,
+  flags: {}, stats: { steps: 0, encounters: 0, time: 0 }, savedAt: 0, me: null       // me = profilo per giocare con gli amici
+});
+let state = newState();
+let hasSave = false, dirty = false, saveTimer = 0, storageOk = true;
+
+// Controlla ogni campo: un salvataggio rovinato non deve bloccare il gioco
+function sanitizeSave(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  while (MIGRATIONS[raw.v]) raw = MIGRATIONS[raw.v](raw);
+  if (raw.v !== SAVE_VERSION) return null;
+  const s = newState(), int = v => Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), d = has(MAPS, raw.map) ? getMap(raw.map) : null;
+  const tile = d ? raw.y * d.def.w + raw.x : -1;
+  if (d && Number.isInteger(raw.x) && Number.isInteger(raw.y) && raw.x >= 0 && raw.x < d.def.w && d.reach.has(tile) && !d.warps.has(tile)
+    && !d.def.npcs.some(n => n[1] === raw.x && n[2] === raw.y)) {
+    s.map = raw.map;
+    s.x = raw.x; s.y = raw.y;
+    if (has(DIRS, raw.dir)) s.dir = raw.dir;
+  }
+  if (raw.flags && typeof raw.flags === "object") for (const k of Object.keys(raw.flags).slice(0, 500)) if (raw.flags[k] === true) s.flags[k] = true;
+  const st = raw.stats || {};
+  s.stats = { steps: int(st.steps), encounters: int(st.encounters), time: Number.isFinite(st.time) ? Math.max(0, st.time) : 0 };
+  s.savedAt = int(raw.savedAt);
+  s.me = cleanMe(raw.me);
+  return s;
+}
+function saveGame() {
+  if (mode === "travel" && trip) Object.assign(state, { map: trip.map, x: trip.x, y: trip.y, dir: trip.dir });
+  state.savedAt = Date.now();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    storageOk = true;
+  } catch (e) { storageOk = false; }
+  queueRemote();
+  dirty = false; saveTimer = 0;
+  if (storageOk || remote.write) hasSave = true;
+  return storageOk || !!remote.write;
+}
+function loadGame() {
+  try {
+    const text = localStorage.getItem(SAVE_KEY), s = text && sanitizeSave(JSON.parse(text));
+    if (s) { state = s; hasSave = true; }
+    else if (text) localStorage.setItem(SAVE_KEY + "-copia", text); // non leggibile: se ne tiene una copia
+  } catch (e) { hasSave = false; }
+}
+function checksum(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
+// Codice = VRD1.<dati in base64>.<controllo>
+function encodeSave(s) {
+  const bytes = new TextEncoder().encode(JSON.stringify(s, (k, v) => k === "time" ? Math.round(v) : v));
+  let bin = ""; for (const b of bytes) bin += String.fromCharCode(b);
+  const body = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `VRD1.${body}.${checksum(body)}`;
+}
+function decodeSave(code) {
+  const m = /^VRD1\.([\w-]+)\.([a-z0-9]+)$/.exec(code.replace(/\s+/g, ""));
+  if (!m || checksum(m[1]) !== m[2]) return null;
+  try {
+    const bin = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
+    return sanitizeSave(JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0)))));
+  } catch (e) { return null; }
+}
+
+/* ---------- 7b. ONLINE: SALVATAGGIO E AMICI ---------- */
+// Indirizzo del database Firebase (es. "https://nome-default-rtdb.europe-west1.firebasedatabase.app").
+// Vuoto = si gioca da soli e il pulsante "Gioca con gli amici" non compare.
+const FIREBASE_URL = "https://bergamo-rpg-default-rtdb.europe-west1.firebasedatabase.app";
+const ONLINE = !!FIREBASE_URL && !window.claude;
+const PHRASES = ["Ciao! Tutto bene?", "Pota!", "Vieni al FOUR KINGS!", "Cerco selvatici nell'erba alta.", "Andiamo a Caravaggio?", "Ci vediamo in piazza a Verdello.", "Torno tra poco!", "Oggi polenta."];
+const cleanName = s => [...String(s ?? "")].filter(ch => GLYPHS[ch]).join("").replace(/\s+/g, " ").trim().slice(0, 12);
+const randomId = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
+const isId = s => typeof s === "string" && /^[a-z0-9]{10,24}$/.test(s);
+const hasLook = l => typeof l === "string" && Object.prototype.hasOwnProperty.call(LOOKS, l);
+function cleanMe(m) {
+  if (!m || typeof m !== "object" || !isId(m.id)) return null;
+  return { id: m.id, name: cleanName(m.name) || "Amico", look: hasLook(m.look) ? m.look : "hero",
+    phrase: PHRASES[m.phrase] ? m.phrase : 0, world: isId(m.world) ? m.world : "" };
+}
+
+/* copia della partita fuori dal browser: una scrittura alla volta, sempre l'ultima versione */
+const remote = { write: null, busy: false, next: null, last: 0, every: 4000, timer: 0, failed: false };
+function queueRemote(now) {
+  if (!remote.write) return;
+  remote.next = JSON.parse(JSON.stringify(state));
+  pumpRemote(now);
+}
+function pumpRemote(now) {
+  clearTimeout(remote.timer);
+  if (!remote.write || remote.busy || !remote.next) return;
+  const wait = remote.last + remote.every - Date.now();
+  if (wait > 0 && !now) { remote.timer = setTimeout(pumpRemote, wait); return; }
+  const data = remote.next, write = remote.write;
+  remote.next = null; remote.busy = true; remote.last = Date.now();
+  write(data).then(() => { remote.failed = false; }, () => { remote.failed = true; if (!remote.next) remote.next = data; })
+    .finally(() => { remote.busy = false; if (remote.next) pumpRemote(); });
+}
+
+/* dentro Claude il browser può non conservare i dati: si usa l'archivio privato della pagina */
+let loading = false;
+async function connectClaude() {
+  if (!window.claude || typeof claude.use !== "function") return;
+  loading = true;
+  const read = (async () => {
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+    const id = db && user && await user.id();
+    if (!id) return null;
+    const doc = db.doc("data/users/" + id + "/save");
+    for (let i = 0; i < 4; i++) {
+      const snap = await doc.get();
+      if (!snap.metadata || !snap.metadata.fromCache) return { doc, raw: snap.exists ? snap.data() : null };
+      await new Promise(r => setTimeout(r, 900));
+    }
+    return null;                                                    // risposta incerta: meglio non sovrascrivere nulla
+  })().catch(() => null);
+  const r = await Promise.race([read, new Promise(ok => setTimeout(ok, 12000, null))]);
+  loading = false;
+  if (!r) return;
+  const saved = r.raw && sanitizeSave(JSON.parse(JSON.stringify(r.raw)));
+  if (r.raw && !saved) return;
+  if (saved && (!hasSave || saved.savedAt >= state.savedAt)) { state = saved; hasSave = true; enterMap(); }
+  remote.write = data => r.doc.set(data);
+}
+
+/* mondo condiviso su Firebase: worlds/<codice>/players/<id> e worlds/<codice>/saves/<id> */
+const net = { es: null, tree: Object.create(null), peers: new Map(), offset: 0, live: false, busy: false, dirty: false, last: 0, retry: 0, first: true };
+let notice = { text: "", t: 9 };
+const worldUrl = (code, path) => `${FIREBASE_URL.replace(/\/+$/, "")}/worlds/${code}/${path}.json`;
+async function api(code, path, method = "GET", body, keepalive) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 10000);
+  try {
+    const r = await fetch(worldUrl(code, path), { method, keepalive: !!keepalive, signal: stop.signal, body: body === undefined ? undefined : JSON.stringify(body) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+const serverNow = () => Date.now() + net.offset;
+const mePublic = () => ({ n: state.me.name, l: state.me.look, p: state.me.phrase, m: state.map, x: state.x, y: state.y, d: state.dir, o: 1, t: { ".sv": "timestamp" } });
+const inWorld = () => ONLINE && !!(state.me && state.me.world);
+
+function connectWorld() {
+  leaveStream();
+  if (!inWorld()) return;
+  const { world, id } = state.me;
+  remote.every = 10000; remote.last = 0;
+  remote.write = data => api(world, "saves/" + id, "PUT", encodeSave(data));
+  const es = net.es = new EventSource(worldUrl(world, "players"));
+  const on = patch => e => {
+    if (net.es !== es) return;
+    net.live = true;
+    try { const m = JSON.parse(e.data); applyChange(String(m.path).split("/").filter(Boolean), m.data, patch); readPeers(); } catch (err) {}
+  };
+  es.addEventListener("put", on(false)); es.addEventListener("patch", on(true));
+  const down = () => {
+    if (net.es !== es) return;
+    net.live = false;
+    if (es.readyState === 2) { clearTimeout(net.retry); net.retry = setTimeout(connectWorld, 8000); }
+  };
+  es.addEventListener("error", down);
+  es.addEventListener("cancel", () => { es.close(); down(); });
+}
+function leaveStream() {
+  clearTimeout(net.retry);
+  if (net.es) net.es.close();
+  Object.assign(net, { es: null, tree: Object.create(null), live: false, first: true });
+  net.peers.clear();
+  if (ONLINE) remote.write = null;
+}
+function applyChange(path, data, patch) {
+  if (patch) { for (const k of Object.keys(data || {})) applyChange(path.concat(k.split("/").filter(Boolean)), data[k], false); return; }
+  if (!path.length) { net.tree = Object.assign(Object.create(null), data || {}); return; }
+  let o = net.tree;
+  for (const k of path.slice(0, -1)) { if (!Object.prototype.hasOwnProperty.call(o, k) || typeof o[k] !== "object" || !o[k]) o[k] = Object.create(null); o = o[k]; }
+  if (data === null) delete o[path[path.length - 1]]; else o[path[path.length - 1]] = data;
+}
+// Quello che arriva dalla rete viene sempre controllato prima di finire nel gioco
+function readPeers() {
+  const mine = net.tree[state.me.id];
+  if (mine && Number.isFinite(mine.t) && mine.t !== net.myT) {       // scarto tra l'orologio del telefono e quello del server
+    net.myT = mine.t;
+    if (net.last && Date.now() - net.last < 5000) net.offset = mine.t - Date.now();
+  }
+  const seen = new Set();
+  for (const id of Object.keys(net.tree).slice(0, 40)) {
+    const v = net.tree[id];
+    if (id === state.me.id || !isId(id) || !v || typeof v !== "object" || !Object.prototype.hasOwnProperty.call(MAPS, v.m)) continue;
+    const def = MAPS[v.m];
+    if (!Number.isInteger(v.x) || !Number.isInteger(v.y) || v.x < 0 || v.y < 0 || v.x >= def.w || v.y >= def.h) continue;
+    seen.add(id);
+    const old = net.peers.get(id), p = old || { id, px: v.x * T, py: v.y * T, walk: 0, frame: 0, wasOn: false };
+    if (p.map !== v.m) { p.px = v.x * T; p.py = v.y * T; }
+    Object.assign(p, { name: cleanName(v.n) || "Amico", look: hasLook(v.l) ? v.l : "hero", phrase: PHRASES[v.p] || PHRASES[0], map: v.m, x: v.x, y: v.y,
+      dir: Object.prototype.hasOwnProperty.call(DIRS, v.d) ? v.d : "down", o: v.o === 1, t: Number.isFinite(v.t) ? v.t : 0 });
+    net.peers.set(id, p);
+    const on = isOnline(p);
+    if (on && !p.wasOn && !net.first) notice = { text: p.name + " è in giro!", t: 0 };
+    p.wasOn = on;
+  }
+  for (const id of [...net.peers.keys()]) if (!seen.has(id)) net.peers.delete(id);
+  net.first = false;
+  if (mode === "menu" && !$("frIn").hidden) listFriends();
+}
+const isOnline = p => p.o && serverNow() - p.t < 50000;
+const peersHere = () => [...net.peers.values()].filter(p => p.map === state.map);
+
+// Invia la mia posizione: poche volte al secondo e mai due invii insieme
+function pushMe() { if (inWorld() && mode !== "title") { net.dirty = true; pumpMe(); } }
+function pumpMe() {
+  if (net.busy || !net.dirty || !inWorld() || document.hidden) return;
+  const wait = net.last + 180 - Date.now();
+  if (wait > 0) { clearTimeout(net.timer); net.timer = setTimeout(pumpMe, wait); return; }
+  net.busy = true; net.dirty = false; net.last = Date.now();
+  api(state.me.world, "players/" + state.me.id, "PUT", mePublic())
+    .catch(() => { net.dirty = true; net.last = Date.now() + 3000; })
+    .finally(() => { net.busy = false; if (net.dirty) pumpMe(); });
+}
+function sayGoodbye() { if (inWorld() && mode !== "title") api(state.me.world, "players/" + state.me.id, "PATCH", { o: 0, t: { ".sv": "timestamp" } }, true).catch(() => {}); }
+if (ONLINE) setInterval(pushMe, 15000);
+
+function updatePeers(dt) {
+  notice.t += dt;
+  for (const p of peersHere()) {
+    const dx = p.x * T - p.px, dy = p.y * T - p.py, far = Math.abs(dx) + Math.abs(dy);
+    if (!far) { p.walk = 0; p.frame = 0; continue; }
+    if (far > 6 * T) { p.px = p.x * T; p.py = p.y * T; continue; }
+    const step = Math.min(Math.max(66, far * 3.4) * dt, Math.max(Math.abs(dx), Math.abs(dy)));
+    if (Math.abs(dx) >= Math.abs(dy)) p.px += Math.sign(dx) * step; else p.py += Math.sign(dy) * step;
+    if (Math.abs(p.x * T - p.px) < 0.3) p.px = p.x * T;
+    if (Math.abs(p.y * T - p.py) < 0.3) p.py = p.y * T;
+    p.walk += dt; p.frame = [1, 0, 2, 0][Math.floor(p.walk * 8) % 4];
+  }
+}
+function drawPeerLabel(g, p, time) {
+  const s = p.name, w = textWidth(s) + 6, x = snap(p.px) + 8 - Math.floor(w / 2), y = snap(p.py) - 17, on = isOnline(p);
+  g.globalAlpha = on ? 0.95 : 0.7; R(g, on ? "#1f5c3a" : "#4b4b55", x, y, w, 11); g.globalAlpha = 1; drawText(g, s, x + 3, y + 2, "#ffffff");
+  if (!on) { const b = REDUCED ? 0 : Math.floor(time * 1.5) % 2; drawText(g, "z", snap(p.px) + 14, snap(p.py) - 3 - b, "#ffffff"); drawText(g, "Z", snap(p.px) + 18, snap(p.py) - 7 - b, "#ffffff"); }
+}
+function peerLines(p) {
+  if (isOnline(p)) return [p.phrase];
+  const min = Math.max(1, Math.round((serverNow() - p.t) / 60000));
+  const ago = min < 60 ? `${min} min` : min < 2880 ? `${Math.round(min / 60)} ore` : `${Math.round(min / 1440)} giorni`;
+  return [`Sta dormendo. È passato di qui ${ago} fa.`, "Ha lasciato detto: \"" + p.phrase + "\""];
+}
+
+/* --- schermata "Gioca con gli amici" --- */
+let lookPick = "hero", claim = null;
+const inviteLink = () => location.href.split("#")[0] + "#mondo=" + state.me.world;
+const codeFrom = s => { const m = /mondo=([a-z0-9]+)/.exec(s) || /([a-z0-9]{10,24})\s*$/.exec(s.trim().toLowerCase()); return m && isId(m[1]) ? m[1] : ""; };
+function drawLookPreview() {
+  const g = $("lookView").getContext("2d");
+  R(g, "#9ccf7c", 0, 0, 64, 28); blob(g, "#7fb35f", 16, 23, 7, 2); blob(g, "#7fb35f", 46, 23, 7, 2);
+  g.drawImage(charSprite(lookPick, "down", 0), 8, 4); g.drawImage(charSprite(lookPick, "left", 0), 38, 4);
+}
+function showFriends() {
+  const on = inWorld(); claim = null;
+  $("frOut").hidden = on; $("frIn").hidden = !on; $("frClaim").hidden = true;
+  lookPick = state.me ? state.me.look : lookPick;
+  if (state.me && !$("frName").value) $("frName").value = state.me.name;
+  drawLookPreview();
+  if (!on) return;
+  $("frLink").value = inviteLink();
+  $("frPhrase").value = String(state.me.phrase);
+  listFriends();
+  if (!net.live) setMsg("Collegamento in corso...", true);
+}
+function listFriends() {
+  const list = $("frList"); list.textContent = "";
+  const add = (name, text) => { const li = document.createElement("li"), b = document.createElement("b"); b.textContent = name; li.append(b, " " + text); list.append(li); };
+  add(state.me.name, "(tu)");
+  [...net.peers.values()].sort((a, b) => isOnline(b) - isOnline(a)).forEach(p => add(p.name, isOnline(p) ? "è a " + MAPS[p.map].name : "dorme a " + MAPS[p.map].name));
+}
+function readProfile() {
+  const name = cleanName($("frName").value);
+  if (!name) { setMsg("Scrivi prima il tuo soprannome.", false); return null; }
+  return { id: state.me ? state.me.id : randomId(16), name, look: lookPick, phrase: state.me ? state.me.phrase : 0, world: "" };
+}
+async function enterWorld(me, text) {
+  const before = state.me;
+  state.me = me;
+  try { await api(me.world, "players/" + me.id, "PUT", mePublic()); }
+  catch (e) { state.me = before; setMsg("Non riesco a collegarmi. Controlla la connessione e riprova.", false); return; }
+  if (menuFrom === "title") menuFrom = "world";
+  saveGame(); connectWorld(); queueRemote(true);
+  try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {}
+  showView("friends"); setMsg(text, true);
+}
+const friendActions = {
+  lookPrev: () => stepLook(-1), lookNext: () => stepLook(1),
+  create: async () => { const me = readProfile(); if (!me) return; me.world = randomId(16); setMsg("Creo il mondo...", true); await enterWorld(me, "Mondo creato! Ora manda l'invito agli amici."); },
+  join: async () => {
+    const me = readProfile(), code = codeFrom($("frCode").value);
+    if (!me) return;
+    if (!code) { setMsg("Incolla il link o il codice che ti ha mandato il tuo amico.", false); return; }
+    setMsg("Cerco il mondo...", true);
+    let players;
+    try { players = await api(code, "players"); } catch (e) { setMsg("Non riesco a collegarmi. Controlla la connessione e riprova.", false); return; }
+    if (!players) { setMsg("Non trovo questo mondo. Controlla il codice.", false); return; }
+    me.world = code;
+    const same = Object.keys(players).find(id => id !== me.id && isId(id) && cleanName(players[id] && players[id].n).toLowerCase() === me.name.toLowerCase());
+    if (same) { claim = { ...me, id: same }; $("frOut").hidden = true; $("frClaim").hidden = false; $("frClaimText").textContent = `In questo mondo c'è già ${me.name}. Sei tu, da un altro telefono?`; setMsg("", true); return; }
+    await enterWorld(me, "Sei dentro!");
+  },
+  claimYes: async () => {
+    const me = claim; if (!me) return;
+    setMsg("Recupero la tua partita...", true);
+    let s = null;
+    try { const code = await api(me.world, "saves/" + me.id); s = code && decodeSave(String(code)); } catch (e) { setMsg("Non riesco a collegarmi. Riprova.", false); return; }
+    if (s) { state = s; dialog = null; enterMap(); menuFrom = "world"; me.look = s.me ? s.me.look : me.look; me.phrase = s.me ? s.me.phrase : 0; }
+    await enterWorld(me, s ? "Bentornato! Partita recuperata." : "Sei dentro!");
+  },
+  claimNo: () => { showFriends(); setMsg("Allora scegli un soprannome diverso.", false); },
+  invite: async () => {
+    const el = $("frLink"); let ok = false;
+    try { await navigator.clipboard.writeText(el.value); ok = true; } catch (e) { el.focus(); el.select(); try { ok = document.execCommand("copy"); } catch (err) {} }
+    setMsg(ok ? "Invito copiato: incollalo nel gruppo." : "Tieni premuto sul link e copialo a mano.", ok);
+  },
+  leave: () => { sayGoodbye(); leaveStream(); state.me.world = ""; saveGame(); showView("friends"); setMsg("Sei uscito dal mondo. La tua partita resta qui.", true); }
+};
+function stepLook(d) { const k = Object.keys(LOOKS); lookPick = k[(k.indexOf(lookPick) + d + k.length) % k.length]; drawLookPreview(); }
+PHRASES.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = p; $("frPhrase").append(o); });
+$("frPhrase").addEventListener("change", e => { state.me.phrase = Number(e.target.value); saveGame(); pushMe(); setMsg("Frase cambiata.", true); });
+
+/* ---------- 8. INPUT ---------- */
+const input = { keys: [], pad: null, tap: null, b: false };
+const heldDir = () => input.pad || input.keys[input.keys.length - 1] || null;
+function releaseAll() { input.keys.length = 0; input.pad = null; input.tap = null; input.b = false; $("dpad").removeAttribute("data-dir"); $("btnA").classList.remove("on"); $("btnB").classList.remove("on"); }
+
+(function setupTouch() {
+  const pad = $("dpad"), zone = $("zoneDpad"); let pid = null;
+  const setDir = e => {
+    const r = pad.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < r.width * 0.09) return;                // zona morta centrale
+    const d = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+    if (d !== input.pad) { input.pad = d; input.tap = d; pad.dataset.dir = d; }
+  };
+  zone.addEventListener("pointerdown", e => {
+    if (pid !== null) return;
+    e.preventDefault(); pid = e.pointerId;
+    try { zone.setPointerCapture(pid); } catch (err) {}
+    setDir(e);
+  });
+  zone.addEventListener("pointermove", e => { if (e.pointerId === pid) setDir(e); });
+  const end = e => { if (e.pointerId === pid) { pid = null; input.pad = null; pad.removeAttribute("data-dir"); } };
+  for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) zone.addEventListener(t, end);
+
+  const hold = (el, down, up) => {
+    el.addEventListener("pointerdown", e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (err) {} el.classList.add("on"); down(); });
+    for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(t, () => { el.classList.remove("on"); up(); });
+  };
+  hold($("btnA"), pressA, () => {});
+  hold($("btnB"), () => { input.b = true; pressB(); }, () => { input.b = false; });
+  // Attivazione da tastiera/lettori di schermo (detail 0 = non proviene dal tocco)
+  $("btnA").addEventListener("click", e => { if (e.detail === 0 && e.pointerType === "") pressA(); });
+  $("btnB").addEventListener("click", e => { if (e.detail === 0 && e.pointerType === "") pressB(); });
+
+  $("app").addEventListener("contextmenu", e => { if (e.target.tagName !== "TEXTAREA") e.preventDefault(); });
+  document.addEventListener("gesturestart", e => e.preventDefault());
+  document.addEventListener("touchmove", e => { if (!e.target.closest("#menu")) e.preventDefault(); }, { passive: false });
+})();
+
+const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
+addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (mode === "menu") { if (e.code === "Escape") { e.preventDefault(); closeMenu(); } return; }
+  const d = KEYMAP[e.code];
+  if (d) { e.preventDefault(); if (!e.repeat) { input.keys = input.keys.filter(k => k !== d); input.keys.push(d); input.tap = d; } return; }
+  if (e.target.tagName === "BUTTON" && (e.code === "Enter" || e.code === "Space")) return;
+  if (["KeyZ", "Enter", "Space"].includes(e.code)) { e.preventDefault(); if (!e.repeat) pressA(); }
+  else if (["KeyX", "ShiftLeft", "ShiftRight"].includes(e.code)) { input.b = true; if (!e.repeat) pressB(); }
+  else if (["KeyM", "Escape"].includes(e.code)) { e.preventDefault(); if (!e.repeat) openMenu(); }
+});
+addEventListener("keyup", e => {
+  const d = KEYMAP[e.code];
+  if (d) input.keys = input.keys.filter(k => k !== d);
+  if (["KeyX", "ShiftLeft", "ShiftRight"].includes(e.code)) input.b = false;
+});
+addEventListener("blur", releaseAll);
+
+/* ---------- 9. DIALOGHI E INTERAZIONI ---------- */
+let mode = "title";           // title | world | dialog | travel | transition | battle | fadein | menu
+const TEXT_SPEED = 42;        // caratteri al secondo
+const LINES_PER_PAGE = 3;
+let dialog = null;
+
+function openDialog(speaker, lines, onEnd) {
+  dialog = { speaker, lines, i: 0, pages: [], p: 0, shown: 0, onEnd };
+  layoutDialog(); mode = "dialog";
+}
+function layoutDialog() {
+  if (!dialog) return;
+  const all = wrapText(dialog.lines[dialog.i], Math.min(UW, 260) - 28);
+  dialog.pages = [];
+  for (let i = 0; i < all.length; i += LINES_PER_PAGE) dialog.pages.push(all.slice(i, i + LINES_PER_PAGE));
+  dialog.p = Math.min(dialog.p, dialog.pages.length - 1);
+}
+const pageLength = () => dialog.pages[dialog.p].join("").length;
+function advanceDialog() {
+  if (dialog.shown < pageLength()) { dialog.shown = 1e9; return; }   // primo tocco: completa il testo
+  dialog.shown = 0;
+  if (++dialog.p < dialog.pages.length) return;
+  dialog.p = 0;
+  if (++dialog.i < dialog.lines.length) { layoutDialog(); return; }
+  const end = dialog.onEnd;
+  dialog = null; mode = "world"; input.tap = null;
+  if (end) end();
+}
+function interact() {
+  if (player.moving) return;
+  const [dx, dy] = DIRS[state.dir]; let tx = state.x + dx, ty = state.y + dy;
+  if (counters.has(idx(tx, ty)) && npcAt(tx + dx, ty + dy)) { tx += dx; ty += dy; }
+  const friend = peersHere().find(p => p.x === tx && p.y === ty);
+  if (friend) { openDialog(friend.name, peerLines(friend)); return; }
+  const n = npcAt(tx, ty);
+  if (n) {
+    n.dir = OPPOSITE[state.dir];
+    openDialog(n.name, npcLines(n), () => { state.flags[n.id] = true; if (!n.wander) n.dir = n.home; n.timer = 2; saveGame(); });
+    return;
+  }
+  const text = inMap(tx, ty) && talkTiles.get(idx(tx, ty));
+  if (text) openDialog("", text);
+}
+function pressA() {
+  if (mode === "title") { if (loading) return; mode = "world"; showBanner(); saveGame(); input.tap = null; pushMe(); if (ONLINE && codeFrom(location.hash)) openMenu("friends"); }
+  else if (mode === "world") interact();
+  else if (mode === "dialog") advanceDialog();
+  else if (mode === "battle" && fx.t > 0.7) endEncounter();
+}
+function pressB() { if (mode === "dialog") advanceDialog(); else if (mode === "battle" && fx.t > 0.7) endEncounter(); }
+
+/* ---------- 10. MOVIMENTO E LOGICA DEL MONDO ---------- */
+const player = { px: 0, py: 0, moving: false, t: 0, dur: WALK_TIME, fromX: 0, fromY: 0, foot: 0, turn: 0, bump: 0 };
+let banner = { text: "", t: 9 }, rustle = null, grace = ENCOUNTER_GRACE;
+const train = { y: -999, wait: 6, dir: 1 };
+const TRAIN_LEN = 5 * 58;
+
+// Viaggio tra paesi (o dentro un negozio): dissolvenza, cambio mappa, dissolvenza
+let trip = null;
+function travel(w) { trip = w; mode = "travel"; fx.t = 0; input.tap = null; }
+function enterMap() {
+  applyMap(getMap(state.map));
+  placePlayer(); spawnNpcs(currentMap);
+  train.wait = 4 + Math.random() * 10;
+}
+function placePlayer() {
+  Object.assign(player, { px: state.x * T, py: state.y * T, moving: false, t: 0, turn: 0, bump: 0 });
+  rustle = null; grace = ENCOUNTER_GRACE;
+}
+function showBanner() { banner = { text: zoneName(state.x, state.y), t: 0 }; }
+const isFree = (x, y) => inMap(x, y) && !solid[idx(x, y)] && !npcAt(x, y);
+
+function startStep(dir, carry) {
+  const [dx, dy] = DIRS[dir];
+  state.dir = dir;
+  if (!isFree(state.x + dx, state.y + dy)) { player.bump += 0.016; return false; }
+  player.fromX = state.x; player.fromY = state.y;
+  state.x += dx; state.y += dy;
+  pushMe();
+  player.moving = true; player.dur = input.b ? RUN_TIME : WALK_TIME; player.t = carry; player.foot ^= 1; player.bump = 0;
+  if (isTall(state.x, state.y)) rustle = { x: state.x, y: state.y, t: 0 };
+  return true;
+}
+function finishStep() {
+  state.stats.steps++; dirty = true;
+  const w = warps.get(idx(state.x, state.y));
+  if (w) { travel(w); return; }
+  const z = zoneName(state.x, state.y);
+  if (z !== banner.text) banner = { text: z, t: 0 };
+  if (isTall(state.x, state.y)) {
+    if (grace > 0) grace--;
+    else if (Math.random() < ENCOUNTER_RATE) startEncounter();
+  }
+}
+function updatePlayer(dt) {
+  if (player.moving) {
+    player.t += dt;
+    if (player.t >= player.dur) {
+      const carry = Math.min(player.t - player.dur, 0.05);
+      player.moving = false;
+      finishStep();
+      // passo successivo senza pause: il tempo in eccesso viene riportato
+      const d = heldDir();
+      input.tap = null;
+      if (mode === "world" && d) startStep(d, carry);
+    }
+  } else {
+    const d = heldDir() || input.tap, quick = !heldDir() && input.tap;
+    input.tap = null;
+    if (d) {
+      if (d !== state.dir) { state.dir = d; player.turn = TURN_TIME; pushMe(); }
+      else if (player.turn > 0 && !quick) player.turn -= dt;
+      else startStep(d, 0);
+    } else { player.turn = 0; player.bump = 0; }
+  }
+  const k = player.moving ? player.t / player.dur : 1;
+  player.px = player.moving ? (player.fromX + (state.x - player.fromX) * k) * T : state.x * T;
+  player.py = player.moving ? (player.fromY + (state.y - player.fromY) * k) * T : state.y * T;
+}
+function updateWorld(dt) {
+  state.stats.time += dt;
+  updatePlayer(dt);
+  if (dirty && (saveTimer += dt) > 1.5) saveGame();                 // salvataggio automatico
+}
+function updateAmbient(dt) {
+  banner.t += dt; updatePeers(dt);
+  if (rustle && (rustle.t += dt) > 0.35) rustle = null;
+  if (currentMap.def.trainX === undefined) return;
+  if (train.wait > 0) {
+    train.wait -= dt;
+    if (train.wait <= 0) { train.dir *= -1; train.y = train.dir > 0 ? -TRAIN_LEN : MAP_H * T; }
+  } else {
+    train.y += train.dir * 190 * dt;
+    if (train.y > MAP_H * T + 10 || train.y < -TRAIN_LEN - 10) train.wait = 22 + Math.random() * 15;
+  }
+}
+
+/* ---------- 11. INCONTRI ---------- */
+const fx = { t: 0 };
+const BATTLE_TEXT = "È apparso un selvatico!";
+function startEncounter() {
+  state.stats.encounters++; grace = ENCOUNTER_GRACE;
+  mode = "transition"; fx.t = 0; saveGame();
+}
+function endEncounter() { mode = "fadein"; fx.t = 0; input.tap = null; }
+function updateFx(dt) {
+  fx.t += dt;
+  if (mode === "travel") {
+    if (trip && fx.t > 0.28) { Object.assign(state, { map: trip.map, x: trip.x, y: trip.y, dir: trip.dir }); trip = null; enterMap(); showBanner(); saveGame(); pushMe(); }
+    if (!trip && fx.t > 0.6) mode = "world";
+  }
+  if (mode === "transition" && fx.t > 1.45) { mode = "battle"; fx.t = 0; }
+  else if (mode === "fadein" && fx.t > 0.45) mode = "world";
+}
+function drawTransition(g) {
+  const t = fx.t;
+  if (t < 0.6 && !REDUCED) {                                        // due lampi morbidi
+    g.globalAlpha = Math.max(0, Math.sin(t / 0.6 * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5) * 0.65;
+    R(g, "#fff8e0", 0, 0, VW, VH); g.globalAlpha = 1; return;
+  }
+  /* spirale di tessere che si chiude verso il centro */
+  const k = clamp((t - 0.6) / 0.65, 0, 1), s = 14, cx = VW / 2, cy = VH / 2, max = Math.hypot(cx, cy);
+  for (let y = 0; y < VH; y += s) for (let x = 0; x < VW; x += s) {
+    const dx = x + s / 2 - cx, dy = y + s / 2 - cy;
+    const order = (1 - Math.hypot(dx, dy) / max) * 0.6 + (Math.atan2(dy, dx) + Math.PI) / (Math.PI * 2) * 0.25;
+    const size = clamp((k * 1.2 - order) / 0.2, 0, 1) * s;
+    if (size > 0) R(g, "#10181a", x + (s - size) / 2, y + (s - size) / 2, size, size);
+  }
+}
+function drawBattle(g, time) {
+  const hz = Math.floor(VH * 0.42);
+  ["#8fd0e8", "#a9ddec", "#c5e9ee", "#e2f4ea"].forEach((c, i) => R(g, c, 0, Math.floor(hz * i / 4), VW, Math.ceil(hz / 4) + 1));
+  for (let x = 0; x < VW; x++) {                                    // profilo delle Prealpi
+    const h = 16 + Math.sin(x * 0.045) * 7 + Math.sin(x * 0.11 + 2) * 4;
+    R(g, "#8aa9b8", x, Math.floor(hz - h), 1, Math.ceil(h));
+    R(g, "#6c9a78", x, Math.floor(hz - h * 0.42), 1, Math.ceil(h * 0.42));
+  }
+  R(g, "#86c25e", 0, hz, VW, VH - hz);
+  for (let y = hz + 6, i = 0; y < VH; y += 7 + i, i++) R(g, i % 2 ? "#7ab654" : "#93cd6b", 0, y, VW, 3);
+  const slide = REDUCED ? 0 : Math.round(Math.pow(1 - clamp(fx.t / 0.55, 0, 1), 2) * VW * 0.8);
+  const cx = Math.floor(VW / 2) + slide, cy = hz + 26;
+  blob(g, "#5d9c46", cx, cy + 14, 48, 11); blob(g, "#74b352", cx, cy + 12, 46, 9);
+  /* sagoma misteriosa: nella Fase 2 diventerà una creatura vera */
+  const bob = REDUCED ? 0 : Math.round(Math.sin(time * 4)), d = "#243238", y = cy - 8 + bob;
+  blob(g, d, cx, y + 4, 19, 16); blob(g, d, cx, y - 12, 14, 11);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 13; i++) R(g, d, cx + s * (9 + Math.floor(i * 0.6)) - 3 + (i > 9 ? 1 : 0), y - 18 - i, 7 - Math.floor(i / 2.4), 1);
+    blob(g, d, cx + s * 11, y + 18 - bob, 6, 4);
+  }
+  for (let i = 0; i < 12; i++) blob(g, d, cx + 18 + i, y + 8 - Math.floor(i * i / 9), 3, 3);
+  if (time % 3 > 0.15) for (const s of [-1, 1]) { R(g, "#ffe27a", cx + s * 6 - 1, y - 14, 3, 4); R(g, "#fff8d8", cx + s * 6 - 1, y - 14); }
+  for (let i = -3; i <= 3; i++) g.drawImage(tallFront, cx + i * 14 - 8, cy + 6 + (i & 1) * 2);
+  const shown = Math.floor(clamp(fx.t - 0.55, 0, 99) * TEXT_SPEED);
+  drawBox(g, "", [BATTLE_TEXT], shown, shown >= BATTLE_TEXT.length, time);
+}
+
+/* ---------- 12. RENDERING ---------- */
+const canvas = $("game"), ctx = canvas.getContext("2d", { alpha: false });
+let S = 3, VW = 180, VH = 180, UW = 180, UH = 180;   // S = pixel reali per pixel di gioco
+
+function resize() {
+  const r = $("screen"), w = r.clientWidth, h = r.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!w || !h) return;
+  const dw = Math.round(w * dpr), dh = Math.round(h * dpr);
+  canvas.width = dw; canvas.height = dh;
+  canvas.style.width = dw / dpr + "px"; canvas.style.height = dh / dpr + "px";
+  S = Math.max(1, Math.round(Math.min(dw / 184, dh / 150)));        // scala intera: pixel sempre nitidi
+  VW = dw / S; VH = dh / S; UW = Math.floor(VW); UH = Math.floor(VH);
+  layoutDialog();
+}
+const snap = v => Math.round(v * S) / S;              // scorrimento fluido al pixel reale
+
+function drawChar(g, look, px, py, dir, frame, alpha = 1) {
+  g.globalAlpha = 0.22; blob(g, "#0b1a14", snap(px) + 8, snap(py) + 14, 5, 2); g.globalAlpha = alpha;
+  g.drawImage(charSprite(look, dir, frame), snap(px), snap(py) - 5); g.globalAlpha = 1;
+}
+function playerFrame() {
+  if (player.moving) return player.t / player.dur < 0.55 ? 1 + player.foot : 0;
+  if (player.bump > 0) return Math.floor(player.bump * 4) % 2 ? 1 : 0;
+  return 0;
+}
+function drawTrain(g) {
+  if (train.wait > 0 || currentMap.def.trainX === undefined) return;
+  const x = currentMap.def.trainX * T - 1, y0 = snap(train.y);
+  for (let i = 0; i < 5; i++) {
+    const y = y0 + i * 58, cab = i === 0 || i === 4;
+    R(g, "#0003", x + 17, y + 3, 3, 54);
+    R(g, "#26332d", x, y, 18, 56); R(g, "#e9ecea", x + 1, y + 1, 16, 54); R(g, "#c9d0cc", x + 4, y + 3, 10, 50);
+    R(g, "#2f8a56", x + 1, y + 1, 2, 54); R(g, "#2f8a56", x + 15, y + 1, 2, 54);
+    for (const j of [10, 24, 38]) R(g, "#a3aca7", x + 6, y + j, 6, 7);
+    if (cab) { const cy = i === 0 ? y + 1 : y + 48; R(g, "#2f8a56", x + 1, cy, 16, 7); R(g, "#24384a", x + 3, cy + 2, 12, 3); }
+    if (i < 4) R(g, "#333", x + 7, y + 56, 4, 2);
+  }
+}
+function drawWorld(g, time) {
+  const cam = (p, view, size) => snap(size <= view ? (size - view) / 2 : clamp(p - view / 2, 0, size - view));
+  const camX = cam(player.px + 8, VW, MAP_W * T), camY = cam(player.py + 6, VH, MAP_H * T);
+  R(g, "#120f1c", 0, 0, VW, VH);
+  g.save(); g.translate(-camX, -camY);
+  g.drawImage(groundCanvas, 0, 0);
+  const x0 = Math.floor(camX / T), y0 = Math.floor(camY / T), x1 = Math.ceil((camX + VW) / T), y1 = Math.ceil((camY + VH) / T);
+  const wf = waterFrames[Math.floor(time * 3) % 4];
+  for (let y = Math.max(0, y0); y < Math.min(MAP_H, y1); y++) for (let x = Math.max(0, x0); x < Math.min(MAP_W, x1); x++) {
+    if (ground[idx(x, y)] === G.WATER) { g.drawImage(wf, x * T, y * T); if (y === 0 || ground[idx(x, y - 1)] !== G.WATER) R(g, "#2f6a94", x * T, y * T, T, 2); }
+    else if (tall[idx(x, y)]) g.drawImage(tallTile, x * T, y * T);
+  }
+  drawTrain(g);
+
+  /* personaggi e oggetti in ordine di profondità */
+  const actors = npcs.map(n => ({ base: n.py + T - 1, draw: () => drawChar(g, n.look, n.px, n.py, n.dir, npcFrame(n)) }));
+  const friends = peersHere();
+  for (const p of friends) actors.push({ base: p.py + T - 2, draw: () => { drawChar(g, p.look, p.px, p.py, isOnline(p) ? p.dir : "down", p.frame, isOnline(p) ? 1 : 0.6); if (isTall(p.x, p.y)) g.drawImage(tallFront, p.x * T, p.y * T); } });
+  actors.push({ base: player.py + T - 1, draw: () => {
+    drawChar(g, state.me ? state.me.look : "hero", player.px, player.py, state.dir, playerFrame());
+    const tiles = player.moving ? [[player.fromX, player.fromY], [state.x, state.y]] : [[state.x, state.y]];
+    for (const [x, y] of tiles) if (isTall(x, y)) g.drawImage(tallFront, x * T, y * T);
+    if (rustle) for (let i = 0; i < 4; i++) {
+      const a = rustle.t / 0.35;
+      R(g, "#8ed674", snap(rustle.x * T + 7 + (i - 1.5) * 9 * a), snap(rustle.y * T + 9 - Math.sin(a * Math.PI) * (6 + i % 2 * 4)), 2, 2);
+    }
+  } });
+  actors.sort((a, b) => a.base - b.base);
+  let k = 0;
+  for (const o of objects) {
+    while (k < actors.length && actors[k].base < o.base) actors[k++].draw();
+    if (o.draw) { if (o.px + 32 > camX && o.px < camX + VW && o.base > camY && o.py - 8 < camY + VH) o.draw(g, o.px, o.py, time); }
+    else if (o.px + o.sprite.width > camX && o.px < camX + VW && o.base > camY && o.py < camY + VH) g.drawImage(o.sprite, o.px, o.py);
+  }
+  while (k < actors.length) actors[k++].draw();
+  for (const p of friends) drawPeerLabel(g, p, time);
+  g.restore();
+}
+function drawBox(g, speaker, lines, shown, complete, time) {
+  const w = Math.min(UW, 260) - 8, h = LINES_PER_PAGE * 13 + 15, x = Math.floor((UW - w) / 2), y = UH - h - 5;
+  R(g, "#22302a", x + 1, y, w - 2, h); R(g, "#22302a", x, y + 1, w, h - 2);
+  R(g, "#f6ecd2", x + 2, y + 2, w - 4, h - 4);
+  R(g, "#2f7a45", x + 3, y + 3, w - 6, 1); R(g, "#2f7a45", x + 3, y + h - 4, w - 6, 1);
+  R(g, "#2f7a45", x + 3, y + 3, 1, h - 6); R(g, "#2f7a45", x + w - 4, y + 3, 1, h - 6);
+  if (speaker) {
+    const nw = textWidth(speaker) + 12;
+    R(g, "#22302a", x + 6, y - 10, nw, 14); R(g, "#2f7a45", x + 7, y - 9, nw - 2, 12); drawText(g, speaker, x + 12, y - 6, "#fff8e4");
+  }
+  let left = shown;
+  lines.forEach((ln, i) => { if (left > 0) drawText(g, ln.slice(0, left), x + 10, y + 10 + i * 13, "#22302a"); left -= ln.length; });
+  if (complete) { const b = REDUCED ? 0 : Math.floor(time * 2.5) % 2; for (let i = 0; i < 4; i++) R(g, "#b9472f", x + w - 15 + i, y + h - 11 + i + b, 7 - i * 2, 1); }
+}
+function drawBanner(g, banner, top) {
+  if (banner.t > 2.6 || !banner.text) return;
+  const slide = REDUCED ? 0 : Math.round(24 * (1 - clamp(Math.min(banner.t / 0.25, (2.6 - banner.t) / 0.25), 0, 1)));
+  const w = textWidth(banner.text) + 16, y = top - slide * (top > 9 ? 0 : 1);
+  R(g, "#22302a", 5, y, w, 17); R(g, "#f6ecd2", 6, y + 1, w - 2, 15); R(g, "#b9472f", 6, y + 1, 3, 15);
+  drawText(g, banner.text, 14, y + 5, "#22302a");
+}
+function drawTitle(g, time) {
+  g.globalAlpha = 0.62; R(g, "#0f2219", 0, 0, VW, VH); g.globalAlpha = 1;
+  const big = (s, y, scale, color, shadow) => {
+    const x = Math.floor((UW - textWidth(s) * scale) / 2);
+    g.save(); g.translate(x, y); g.scale(scale, scale);
+    if (shadow) { drawText(g, s, 0, 1, shadow); drawText(g, s, 1, 1, shadow); }
+    drawText(g, s, 0, 0, color); g.restore();
+  };
+  const y = Math.floor(UH * 0.27);
+  big("BERGAMO RPG", y, 2, "#f6ecd2", "#b9472f");
+  big("Un'avventura bergamasca", y + 26, 1, "#ffd877");
+  if (loading) big("Carico la partita...", Math.floor(UH * 0.72), 1, "#ffffff");
+  else if (REDUCED || time % 1.2 < 0.8) big(hasSave ? "Premi A per continuare" : "Premi A per iniziare", Math.floor(UH * 0.72), 1, "#ffffff");
+}
+function render(time) {
+  const g = ctx;
+  g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = false;
+  const shown = mode === "menu" ? menuFrom : mode;
+  if (shown === "battle") { drawBattle(g, time); return; }
+  drawWorld(g, time);
+  if (shown === "title") drawTitle(g, time); else { drawBanner(g, banner, 5); drawBanner(g, notice, banner.t > 2.6 ? 5 : 25); }
+  if (shown === "dialog" && dialog) drawBox(g, dialog.speaker, dialog.pages[dialog.p], Math.floor(dialog.shown), dialog.shown >= pageLength(), time);
+  if (shown === "travel") { g.globalAlpha = trip ? clamp(fx.t / 0.25, 0, 1) : clamp((0.6 - fx.t) / 0.3, 0, 1); R(g, "#10181a", 0, 0, VW, VH); g.globalAlpha = 1; }
+  if (shown === "transition") drawTransition(g);
+  if (shown === "fadein") { g.globalAlpha = clamp(1 - fx.t / 0.45, 0, 1); R(g, "#10181a", 0, 0, VW, VH); g.globalAlpha = 1; }
+}
+
+/* ---------- 13. MENU ---------- */
+let menuFrom = "world";
+const TITLES = { main: "Menu", friends: "Gioca con gli amici", map: "Mappa della provincia", export: "Esporta codice", import: "Importa codice", reset: "Nuova partita" };
+function setMsg(text, ok) { $("msg").textContent = text; $("msg").className = ok ? "ok" : "err"; }
+const NO_STORAGE = "Questo browser non permette di salvare. Usa \"Esporta codice\" per non perdere la partita.";
+function showView(v) {
+  document.querySelectorAll("[data-view]").forEach(el => el.hidden = el.dataset.view !== v);
+  $("menuTitle").textContent = TITLES[v];
+  setMsg("", true);
+  if (v === "main") {
+    const t = Math.floor(state.stats.time), p = n => String(n).padStart(2, "0");
+    $("stPlace").textContent = currentMap.def.name;
+    $("stMet").textContent = `${Object.keys(PEOPLE).filter(id => state.flags[id]).length} su ${Object.keys(PEOPLE).length}`;
+    $("stTime").textContent = `${Math.floor(t / 3600)}:${p(Math.floor(t / 60) % 60)}:${p(t % 60)}`;
+    $("stSteps").textContent = state.stats.steps.toLocaleString("it-IT");
+    $("stEnc").textContent = state.stats.encounters.toLocaleString("it-IT");
+    $("stSaved").textContent = hasSave && state.savedAt ? new Date(state.savedAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "mai";
+    $("stWhere").textContent = remote.write ? (remote.failed ? "online, in attesa" : "online") : storageOk ? "questo browser" : "non attivo";
+    $("btnFriends").hidden = !ONLINE;
+    if (!storageOk && !remote.write) setMsg(NO_STORAGE, false);
+  }
+  if (v === "map") drawWorldMap();
+  if (v === "friends") { showFriends(); if (codeFrom(location.hash)) $("frCode").value = codeFrom(location.hash); }
+  if (v === "export") $("outCode").value = encodeSave(state);
+  if (v === "import") $("inCode").value = "";
+}
+const PLACES = { terno: [34, 30], presezzo: [112, 30], ghiaie: [112, 58], bonate: [112, 86], verdello: [176, 104], treviglio: [176, 138], caravaggio: [176, 168] };
+function drawWorldMap() {
+  const g = $("worldMap").getContext("2d"), here = state.map === "fourkings" ? "presezzo" : state.map, order = Object.keys(PLACES);
+  R(g, "#9ccf7c", 0, 0, 220, 190);
+  for (let i = 0; i < 90; i++) R(g, i % 3 ? "#8bc06b" : "#5d9c4e", Math.floor(noise(i, 1) * 218), Math.floor(noise(i, 2) * 188), 2, 2);
+  for (let y = 0; y < 190; y++) R(g, "#4b93c4", Math.round(142 + Math.sin(y * 0.06) * 5 - y * 0.12), y, 5, 1);  // Brembo
+  const seg = (a, b) => { const n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let i = 0; i <= n; i += 1) R(g, "#f4e7c0", Math.round(a[0] + (b[0] - a[0]) * i / n) - 1, Math.round(a[1] + (b[1] - a[1]) * i / n) - 1, 3, 3); };
+  order.slice(1).forEach((id, i) => seg(PLACES[order[i]], PLACES[id]));
+  for (const id of order) {
+    const [x, y] = PLACES[id], on = id === here, s = MAPS[id].name, w = textWidth(s) + 6;
+    blob(g, INK, x, y, on ? 6 : 4); blob(g, on ? "#d8402f" : "#fff8e4", x, y, on ? 5 : 3);
+    const left = id === "ghiaie" || id === "bonate" || id === "treviglio" || id === "caravaggio", lx = left ? x - w - 7 : Math.round(clamp(x - w / 2, 2, 218 - w)), ly = left ? y - 6 : y - 21;
+    R(g, INK, lx, ly, w, 13); R(g, on ? "#ffe9a8" : "#fff8e4", lx + 1, ly + 1, w - 2, 11); drawText(g, s, lx + 3, ly + 3, INK);
+  }
+}
+function openMenu(view) {
+  if (loading) return;
+  if (!["world", "dialog", "title"].includes(mode)) return;         // non durante un incontro
+  menuFrom = mode; mode = "menu"; releaseAll();
+  if (menuFrom !== "title") saveGame();
+  $("menu").hidden = false; showView(typeof view === "string" ? view : "main");
+  if (typeof view === "string") return;
+  document.querySelector('[data-act="close"]').focus({ preventScroll: true });
+}
+function closeMenu() { $("menu").hidden = true; mode = menuFrom; $("btnMenu").blur(); if (document.activeElement) document.activeElement.blur(); }
+function startFrom(newOne) {
+  state = newOne; dialog = null; enterMap(); if (ONLINE) connectWorld();
+  menuFrom = "world"; saveGame(); showBanner();
+}
+async function copyCode() {
+  const area = $("outCode"); let ok = false;
+  try { await navigator.clipboard.writeText(area.value); ok = true; }
+  catch (e) { area.focus(); area.select(); area.setSelectionRange(0, area.value.length); try { ok = document.execCommand("copy"); } catch (err) {} }
+  setMsg(ok ? "Codice copiato." : "Copia non riuscita: tieni premuto sul codice e copialo a mano.", ok);
+}
+const ACTIONS = {
+  close: closeMenu,
+  main: () => showView("main"),
+  map: () => showView("map"),
+  friends: () => showView("friends"),
+  ...friendActions,
+  export: () => showView("export"),
+  import: () => showView("import"),
+  reset: () => showView("reset"),
+  copy: copyCode,
+  save: () => { const ok = saveGame(); showView("main"); if (ok) setMsg("Partita salvata.", true); },
+  load: () => {
+    const s = decodeSave($("inCode").value);
+    if (!s) { setMsg($("inCode").value.trim() ? "Codice non valido. Controlla di averlo copiato tutto." : "Incolla prima il codice.", false); return; }
+    startFrom(s); showView("main"); const ok = storageOk || !!remote.write; setMsg(ok ? "Partita caricata." : NO_STORAGE, ok); pushMe();
+  },
+  resetYes: () => { startFrom(Object.assign(newState(), { me: state.me })); closeMenu(); }
+};
+$("btnMenu").addEventListener("click", () => openMenu());
+$("menu").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) ACTIONS[b.dataset.act](); });
+
+/* ---------- 14. AVVIO E CICLO PRINCIPALE ---------- */
+function update(dt) {
+  if (mode === "menu") return;
+  updateAmbient(dt);
+  if (mode === "world" || mode === "dialog") moveNpcs(dt, mode === "world");
+  if (mode === "world") updateWorld(dt);
+  else if (mode === "dialog") dialog.shown += dt * TEXT_SPEED * (input.b ? 2 : 1);
+  else if (mode !== "title") updateFx(dt);
+}
+let last = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0);
+  last = now;
+  update(dt); render(now / 1000);
+  requestAnimationFrame(loop);
+}
+// Salva quando si chiude la scheda, si cambia app o si blocca il telefono
+const persist = () => { if (mode !== "title" && !(mode === "menu" && menuFrom === "title")) saveGame(); };
+const leaving = () => { persist(); pumpRemote(true); sayGoodbye(); };
+addEventListener("pagehide", leaving);
+document.addEventListener("visibilitychange", () => { if (document.hidden) { leaving(); releaseAll(); } else pushMe(); });
+
+buildProps();
+paintTiles();
+loadGame();
+enterMap();
+connectClaude();
+connectWorld();
+if (window.ResizeObserver) new ResizeObserver(resize).observe($("screen"));
+addEventListener("resize", resize);
+resize();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
