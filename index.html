@@ -64,10 +64,10 @@
   #btnB { left: 0; bottom: 10%; background: var(--ochre); color: var(--ink); box-shadow: 0 6px 0 #97691a; }
   .round.on { transform: translateY(4px); box-shadow: 0 2px 0 #0006 !important; }
 
-  #bar { grid-area: bar; display: flex; justify-content: center; padding: 0 12px 14px; }
-  #btnMenu {
+  #bar { grid-area: bar; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 0 12px 14px; }
+  #bar button {
     font: 700 14px/1 var(--font); color: var(--cream); background: var(--shell-hi); border: 0; border-radius: 10px;
-    min-height: 44px; padding: 0 22px; box-shadow: 0 4px 0 var(--shell-lo); cursor: pointer; touch-action: manipulation;
+    min-height: 44px; padding: 0 14px; box-shadow: 0 4px 0 var(--shell-lo); cursor: pointer; touch-action: manipulation;
   }
 
   /* Menu */
@@ -93,11 +93,26 @@
   .mbtn.danger { background: var(--brick); color: #fff; }
   #panel label, .lab { display: block; font-size: 14px; font-weight: 700; margin: 12px 0 5px; }
   #panel input, #panel select { width: 100%; min-height: 44px; padding: 8px 10px; font: 16px var(--font); color: var(--ink); background: #fffaf0; border: 2px solid var(--ink); border-radius: 8px; -webkit-user-select: text; user-select: text; }
-  #panel ul { list-style: none; padding: 0; font-size: 14px; line-height: 1.6; max-height: 150px; overflow: auto; }
+  #panel ul { list-style: none; padding: 0; font-size: 14px; line-height: 1.6; max-height: 170px; overflow: auto; }
   .look { display: flex; gap: 8px; align-items: stretch; margin-bottom: 4px; }
   .look .mbtn { width: 48px; margin: 0; text-align: center; flex: none; }
   .look canvas { flex: 1; min-width: 0; height: 76px; object-fit: contain; image-rendering: pixelated; background: #9ccf7c; border: 2px solid var(--ink); border-radius: 8px; }
-  #worldMap { display: block; width: 100%; image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 8px; }
+  #panel h3 { font-size: 15px; margin: 14px 0 4px; }
+  #menu.top { align-items: flex-start; }
+  #panel #chatList { height: min(38vh, 300px); max-height: none; padding: 6px 10px; background: #fffaf0; border: 2px solid var(--ink); border-radius: 8px; line-height: 1.4; -webkit-user-select: text; user-select: text; }
+  #chatList li { padding: 5px 0; overflow-wrap: anywhere; }
+  #chatList .me b { color: #a33a22; }
+  #chatList time { font-size: 12px; color: #6b6248; }
+  #chatForm { display: flex; gap: 8px; margin-top: 8px; }
+  #chatForm input { flex: 1; min-width: 0; }
+  #chatForm .mbtn { width: auto; margin: 0; }
+  #mapHint { font-size: 13px !important; margin: 7px 0 0 !important; color: #5d553e; }
+  #townMap { display: block; width: 100%; border: 2px solid var(--ink); border-radius: 8px; }
+  #mapList button { display: block; width: 100%; min-height: 44px; padding: 5px 10px; margin-top: 5px; text-align: left; font: 14px/1.3 var(--font); color: var(--ink); background: #fffaf0; border: 1px solid #b9aa7e; border-radius: 8px; cursor: pointer; }
+  #mapList button.off { background: transparent; color: #6b6248; }
+  #mapList b::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #2f8f4e; }
+  #mapList .off b::before { background: #a59c80; }
+  #worldMap { cursor: pointer; display: block; width: 100%; image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 8px; }
   #panel textarea {
     width: 100%; height: 118px; resize: none; padding: 10px; font: 16px/1.35 var(--font); color: var(--ink);
     background: #fffaf0; border: 2px solid var(--ink); border-radius: 8px; word-break: break-all;
@@ -132,7 +147,7 @@
       <button class="round" id="btnA" type="button" aria-label="Tasto A: parla o conferma">A</button>
     </div>
   </div>
-  <div id="bar"><button id="btnMenu" type="button">Menu / Salva</button></div>
+  <div id="bar"><button id="btnMap" type="button">Mappa</button><button id="btnChat" type="button" hidden>Chat</button><button id="btnMenu" type="button">Menu / Salva</button></div>
 
   <div id="menu" hidden>
     <div id="panel" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
@@ -150,6 +165,7 @@
         </dl>
         <button class="mbtn main" type="button" data-act="close">Continua a giocare</button>
         <button class="mbtn" type="button" data-act="friends" id="btnFriends" hidden>Gioca con gli amici</button>
+        <button class="mbtn" type="button" data-act="phrases" id="btnPhrases" hidden>Le mie frasi</button>
         <button class="mbtn" type="button" data-act="map">Mappa della provincia</button>
         <button class="mbtn" type="button" data-act="save">Salva adesso</button>
         <button class="mbtn" type="button" data-act="export">Esporta codice</button>
@@ -182,16 +198,38 @@
           <label for="frLink">Invito da mandare agli amici</label>
           <input id="frLink" type="text" readonly>
           <button class="mbtn main" type="button" data-act="invite">Copia invito</button>
-          <label for="frPhrase">Cosa dici a chi ti parla</label>
-          <select id="frPhrase"></select>
+          <button class="mbtn" type="button" data-act="phrases">Cambia le mie frasi</button>
           <button class="mbtn" type="button" data-act="leave">Esci dal mondo</button>
         </div>
         <button class="mbtn" type="button" data-act="main">Indietro</button>
       </div>
 
+      <div data-view="phrases" hidden>
+        <p>Cosa dice il tuo personaggio quando un amico gli parla. Se ne scrivi più di una, si alternano. La prima resta anche quando dormi.</p>
+        <label for="ph0">Prima frase</label><input id="ph0" type="text" maxlength="60" autocomplete="off">
+        <label for="ph1">Seconda frase</label><input id="ph1" type="text" maxlength="60" autocomplete="off">
+        <label for="ph2">Terza frase</label><input id="ph2" type="text" maxlength="60" autocomplete="off">
+        <button class="mbtn main" type="button" data-act="savePhrases">Salva frasi</button>
+        <button class="mbtn" type="button" data-act="main">Indietro</button>
+      </div>
+
+      <div data-view="chat" hidden>
+        <ul id="chatList" aria-live="polite"></ul>
+        <form id="chatForm">
+          <input id="chatText" type="text" maxlength="80" autocomplete="off" enterkeyhint="send" aria-label="Scrivi un messaggio" placeholder="Scrivi a tutti...">
+          <button class="mbtn main" type="submit">Invia</button>
+        </form>
+        <button class="mbtn" type="button" data-act="mapBack" id="chatBack">Chiudi chat</button>
+      </div>
+
       <div data-view="map" hidden>
         <canvas id="worldMap" width="220" height="190" role="img" aria-label="Terno d'Isola, Presezzo, Ghiaie, Bonate Sotto, Verdello, Treviglio e Caravaggio, collegati in quest'ordine"></canvas>
-        <button class="mbtn main" type="button" data-act="main">Indietro</button>
+        <canvas id="townMap" width="660" height="500" role="img" aria-label="Paese visto dall'alto" hidden></canvas>
+        <p id="mapHint"></p>
+        <button class="mbtn" type="button" data-act="mapSwap" id="mapSwap"></button>
+        <h3 id="mapCount"></h3>
+        <ul id="mapList"></ul>
+        <button class="mbtn main" type="button" data-act="mapBack" id="mapBack">Indietro</button>
       </div>
 
       <div data-view="export" hidden>
@@ -1542,6 +1580,10 @@ function decodeSave(code) {
 const FIREBASE_URL = "https://bergamo-rpg-default-rtdb.europe-west1.firebasedatabase.app";
 const ONLINE = !!FIREBASE_URL && !window.claude;
 const PHRASES = ["Ciao! Tutto bene?", "Pota!", "Vieni al FOUR KINGS!", "Cerco selvatici nell'erba alta.", "Andiamo a Caravaggio?", "Ci vediamo in piazza a Verdello.", "Torno tra poco!", "Oggi polenta."];
+// Testi scritti dai giocatori: virgolette "tipografiche" del telefono convertite, niente a capo, lunghezza massima
+const cleanText = (s, max) => String(s ?? "").replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\u2026/g, "...").replace(/[\u2013\u2014]/g, "-").replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+const gameText = s => [...s].filter(ch => GLYPHS[ch]).join("").replace(/\s+/g, " ").trim() || "...";   // solo i caratteri del font del gioco
+const cleanLines = a => (Array.isArray(a) ? a : []).slice(0, 3).map(l => cleanText(l, 60)).filter(Boolean);
 const cleanName = s => [...String(s ?? "")].filter(ch => GLYPHS[ch]).join("").replace(/\s+/g, " ").trim().slice(0, 12);
 const randomId = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
 const isId = s => typeof s === "string" && /^[a-z0-9]{10,24}$/.test(s);
@@ -1549,7 +1591,7 @@ const hasLook = l => typeof l === "string" && Object.prototype.hasOwnProperty.ca
 function cleanMe(m) {
   if (!m || typeof m !== "object" || !isId(m.id)) return null;
   return { id: m.id, name: cleanName(m.name) || "Amico", look: hasLook(m.look) ? m.look : "hero",
-    phrase: PHRASES[m.phrase] ? m.phrase : 0, world: isId(m.world) ? m.world : "" };
+    phrase: PHRASES[m.phrase] ? m.phrase : 0, lines: cleanLines(m.lines), seen: typeof m.seen === "string" && /^[a-z0-9]{1,24}$/.test(m.seen) ? m.seen : "", world: isId(m.world) ? m.world : "" };
 }
 
 /* copia della partita fuori dal browser: una scrittura alla volta, sempre l'ultima versione */
@@ -1609,7 +1651,8 @@ async function api(code, path, method = "GET", body, keepalive) {
   } finally { clearTimeout(timer); }
 }
 const serverNow = () => Date.now() + net.offset;
-const mePublic = () => ({ n: state.me.name, l: state.me.look, p: state.me.phrase, m: state.map, x: state.x, y: state.y, d: state.dir, o: 1, t: { ".sv": "timestamp" } });
+const myLines = () => state.me.lines && state.me.lines.length ? state.me.lines : [PHRASES[state.me.phrase] || PHRASES[0]];
+const mePublic = () => ({ n: state.me.name, l: state.me.look, p: state.me.phrase, s: myLines().join("\n"), m: state.map, x: state.x, y: state.y, d: state.dir, o: 1, t: { ".sv": "timestamp" } });
 const inWorld = () => ONLINE && !!(state.me && state.me.world);
 
 function connectWorld() {
@@ -1618,6 +1661,7 @@ function connectWorld() {
   const { world, id } = state.me;
   remote.every = 10000; remote.last = 0;
   remote.write = data => api(world, "saves/" + id, "PUT", encodeSave(data));
+  if (!chat.es) connectChat();
   const es = net.es = new EventSource(worldUrl(world, "players"));
   const on = patch => e => {
     if (net.es !== es) return;
@@ -1639,6 +1683,7 @@ function leaveStream() {
   Object.assign(net, { es: null, tree: Object.create(null), live: false, first: true });
   net.peers.clear();
   if (ONLINE) remote.write = null;
+  if (!inWorld() || chat.world !== state.me.world) { closeChat(); chat.world = inWorld() ? state.me.world : ""; }
 }
 function applyChange(path, data, patch) {
   if (patch) { for (const k of Object.keys(data || {})) applyChange(path.concat(k.split("/").filter(Boolean)), data[k], false); return; }
@@ -1663,7 +1708,7 @@ function readPeers() {
     seen.add(id);
     const old = net.peers.get(id), p = old || { id, px: v.x * T, py: v.y * T, walk: 0, frame: 0, wasOn: false };
     if (p.map !== v.m) { p.px = v.x * T; p.py = v.y * T; }
-    Object.assign(p, { name: cleanName(v.n) || "Amico", look: hasLook(v.l) ? v.l : "hero", phrase: PHRASES[v.p] || PHRASES[0], map: v.m, x: v.x, y: v.y,
+    Object.assign(p, { name: cleanName(v.n) || "Amico", look: hasLook(v.l) ? v.l : "hero", lines: typeof v.s === "string" && cleanLines(v.s.split("\n")).length ? cleanLines(v.s.split("\n")) : [PHRASES[v.p] || PHRASES[0]], map: v.m, x: v.x, y: v.y,
       dir: Object.prototype.hasOwnProperty.call(DIRS, v.d) ? v.d : "down", o: v.o === 1, t: Number.isFinite(v.t) ? v.t : 0 });
     net.peers.set(id, p);
     const on = isOnline(p);
@@ -1693,6 +1738,7 @@ if (ONLINE) setInterval(pushMe, 15000);
 
 function updatePeers(dt) {
   notice.t += dt;
+  for (const id in bubbles) if ((bubbles[id].t += dt) > 6) delete bubbles[id];
   for (const p of peersHere()) {
     const dx = p.x * T - p.px, dy = p.y * T - p.py, far = Math.abs(dx) + Math.abs(dy);
     if (!far) { p.walk = 0; p.frame = 0; continue; }
@@ -1710,10 +1756,13 @@ function drawPeerLabel(g, p, time) {
   if (!on) { const b = REDUCED ? 0 : Math.floor(time * 1.5) % 2; drawText(g, "z", snap(p.px) + 14, snap(p.py) - 3 - b, "#ffffff"); drawText(g, "Z", snap(p.px) + 18, snap(p.py) - 7 - b, "#ffffff"); }
 }
 function peerLines(p) {
-  if (isOnline(p)) return [p.phrase];
+  if (isOnline(p)) {                                                // le frasi si alternano a ogni chiacchierata
+    const k = talkCount[p.id] = (talkCount[p.id] ?? -1) + 1;
+    return [gameText(p.lines[k % p.lines.length])];
+  }
   const min = Math.max(1, Math.round((serverNow() - p.t) / 60000));
   const ago = min < 60 ? `${min} min` : min < 2880 ? `${Math.round(min / 60)} ore` : `${Math.round(min / 1440)} giorni`;
-  return [`Sta dormendo. È passato di qui ${ago} fa.`, "Ha lasciato detto: \"" + p.phrase + "\""];
+  return [`Sta dormendo. È passato di qui ${ago} fa.`, "Ha lasciato detto: \"" + gameText(p.lines[0]) + "\""];
 }
 
 /* --- schermata "Gioca con gli amici" --- */
@@ -1733,7 +1782,6 @@ function showFriends() {
   drawLookPreview();
   if (!on) return;
   $("frLink").value = inviteLink();
-  $("frPhrase").value = String(state.me.phrase);
   listFriends();
   if (!net.live) setMsg("Collegamento in corso...", true);
 }
@@ -1746,7 +1794,7 @@ function listFriends() {
 function readProfile() {
   const name = cleanName($("frName").value);
   if (!name) { setMsg("Scrivi prima il tuo soprannome.", false); return null; }
-  return { id: state.me ? state.me.id : randomId(16), name, look: lookPick, phrase: state.me ? state.me.phrase : 0, world: "" };
+  return { id: state.me ? state.me.id : randomId(16), name, look: lookPick, phrase: state.me ? state.me.phrase : 0, lines: state.me ? state.me.lines : [], seen: "", world: "" };
 }
 async function enterWorld(me, text) {
   const before = state.me;
@@ -1779,7 +1827,7 @@ const friendActions = {
     setMsg("Recupero la tua partita...", true);
     let s = null;
     try { const code = await api(me.world, "saves/" + me.id); s = code && decodeSave(String(code)); } catch (e) { setMsg("Non riesco a collegarmi. Riprova.", false); return; }
-    if (s) { state = s; dialog = null; enterMap(); menuFrom = "world"; me.look = s.me ? s.me.look : me.look; me.phrase = s.me ? s.me.phrase : 0; }
+    if (s) { state = s; dialog = null; enterMap(); menuFrom = "world"; me.look = s.me ? s.me.look : me.look; me.phrase = s.me ? s.me.phrase : 0; me.lines = s.me ? s.me.lines : []; me.seen = s.me ? s.me.seen : ""; }
     await enterWorld(me, s ? "Bentornato! Partita recuperata." : "Sei dentro!");
   },
   claimNo: () => { showFriends(); setMsg("Allora scegli un soprannome diverso.", false); },
@@ -1788,11 +1836,106 @@ const friendActions = {
     try { await navigator.clipboard.writeText(el.value); ok = true; } catch (e) { el.focus(); el.select(); try { ok = document.execCommand("copy"); } catch (err) {} }
     setMsg(ok ? "Invito copiato: incollalo nel gruppo." : "Tieni premuto sul link e copialo a mano.", ok);
   },
-  leave: () => { sayGoodbye(); leaveStream(); state.me.world = ""; saveGame(); showView("friends"); setMsg("Sei uscito dal mondo. La tua partita resta qui.", true); }
+  leave: () => { sayGoodbye(); state.me.world = ""; leaveStream(); saveGame(); showView("friends"); setMsg("Sei uscito dal mondo. La tua partita resta qui.", true); }
 };
 function stepLook(d) { const k = Object.keys(LOOKS); lookPick = k[(k.indexOf(lookPick) + d + k.length) % k.length]; drawLookPreview(); }
-PHRASES.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = p; $("frPhrase").append(o); });
-$("frPhrase").addEventListener("change", e => { state.me.phrase = Number(e.target.value); saveGame(); pushMe(); setMsg("Frase cambiata.", true); });
+
+/* --- le mie frasi --- */
+function showPhrases() {
+  const mine = myLines();
+  [0, 1, 2].forEach(i => { $("ph" + i).value = mine[i] || ""; $("ph" + i).placeholder = i ? "Facoltativa" : PHRASES[0]; });
+}
+function savePhrases() {
+  state.me.lines = cleanLines([0, 1, 2].map(i => $("ph" + i).value));
+  saveGame(); net.dirty = true; pumpMe(); showPhrases(); setMsg("Frasi salvate. Le sentirà chi ti parla.", true);
+}
+
+/* --- chat del mondo: worlds/<codice>/chat/<chiave ordinata nel tempo> --- */
+const chat = { es: null, items: new Map(), retry: 0, first: true, sending: false, key: "" };
+let bubbles = Object.create(null);                                  // id giocatore -> fumetto sopra la testa
+const chatKeys = () => [...chat.items.keys()].sort();
+const chatOpen = () => mode === "menu" && !document.querySelector('[data-view="chat"]').hidden;
+function closeChat() { clearTimeout(chat.retry); if (chat.es) chat.es.close(); Object.assign(chat, { es: null, first: true, key: "" }); chat.items.clear(); bubbles = Object.create(null); }
+function connectChat() {
+  closeChat();
+  if (!inWorld()) return;
+  const world = state.me.world, es = chat.es = new EventSource(worldUrl(world, "chat") + '?orderBy="$key"&limitToLast=60');
+  const on = patch => e => {
+    if (chat.es !== es) return;
+    try {
+      const m = JSON.parse(e.data), path = String(m.path).split("/").filter(Boolean);
+      if (path.length > 1) return;
+      if (!path.length && !patch) chat.items.clear();
+      const all = path.length ? { [path[0]]: m.data } : m.data || {};
+      for (const k of Object.keys(all)) readMessage(k, all[k]);
+      chat.first = false;
+      if (chatOpen()) drawChat();
+    } catch (err) {}
+  };
+  es.addEventListener("put", on(false)); es.addEventListener("patch", on(true));
+  const down = () => { if (chat.es === es && es.readyState === 2) { clearTimeout(chat.retry); chat.retry = setTimeout(connectChat, 8000); } };
+  es.addEventListener("error", down); es.addEventListener("cancel", () => { es.close(); down(); });
+  trimChat(world);
+}
+function readMessage(k, v) {
+  if (!isId(k)) return;
+  if (!v) { chat.items.delete(k); return; }
+  const text = cleanText(v.s, 80);
+  if (typeof v !== "object" || !isId(v.i) || !text || chat.items.has(k)) return;
+  const m = { from: v.i, name: cleanName(v.n) || "Amico", text, t: Number.isFinite(v.t) ? v.t : 0 };
+  chat.items.set(k, m);
+  if (chat.first || Math.abs(serverNow() - m.t) > 30000) return;    // i messaggi vecchi restano solo nell'elenco
+  bubbles[m.from] = { lines: wrapText(gameText(text), 96).slice(0, 4), t: 0 };
+  const p = net.peers.get(m.from);
+  if (m.from !== state.me.id && !(p && p.map === state.map)) {
+    let line = m.name + ": " + gameText(text);
+    while (textWidth(line) > UW - 34) line = line.slice(0, -4) + "...";
+    notice = { text: line, t: 0 };
+  }
+}
+// La chat tiene gli ultimi 200 messaggi: il resto viene tolto quando qualcuno entra
+async function trimChat(world) {
+  try { const all = Object.keys(await api(world, "chat") || {}).filter(isId).sort(); for (const k of all.slice(0, Math.max(0, all.length - 200)).slice(0, 40)) await api(world, "chat/" + k, "DELETE"); } catch (e) {}
+}
+function unread() { return inWorld() ? [...chat.items].filter(([k, m]) => k > (state.me.seen || "") && m.from !== state.me.id).length : 0; }
+function drawChat() {
+  const keys = chatKeys(), list = $("chatList"), now = keys.join();
+  const lastKey = keys[keys.length - 1];
+  if (lastKey && lastKey > (state.me.seen || "")) { state.me.seen = lastKey; dirty = true; }
+  if (now === chat.key && list.childNodes.length) return;
+  chat.key = now; list.textContent = "";
+  const today = new Date().toDateString();
+  for (const k of keys) {
+    const m = chat.items.get(k), li = document.createElement("li"), b = document.createElement("b"), tm = document.createElement("time"), d = new Date(m.t);
+    b.textContent = m.from === state.me.id ? "Tu" : m.name;
+    tm.textContent = d.toLocaleString("it-IT", d.toDateString() === today ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    if (m.from === state.me.id) li.className = "me";
+    li.append(b, " ", tm, document.createElement("br"), m.text); list.append(li);
+  }
+  if (!keys.length) { const li = document.createElement("li"); li.textContent = "Nessun messaggio. Scrivi tu il primo!"; list.append(li); }
+  list.scrollTop = list.scrollHeight;
+}
+async function sendChat() {
+  const el = $("chatText"), text = cleanText(el.value, 80);
+  if (!text || chat.sending || !inWorld()) return;
+  chat.sending = true; setMsg("", true);
+  const key = Math.max(0, Math.round(serverNow())).toString(36).padStart(9, "0") + randomId(6);
+  try {
+    await api(state.me.world, "chat/" + key, "PUT", { i: state.me.id, n: state.me.name, s: text, t: { ".sv": "timestamp" } });
+    if (cleanText(el.value, 80) === text) el.value = "";
+  } catch (e) { setMsg("Messaggio non inviato. Controlla la connessione e riprova.", false); }
+  chat.sending = false;
+}
+$("chatForm").addEventListener("submit", e => { e.preventDefault(); sendChat(); });
+$("btnChat").addEventListener("click", () => { viewDirect = true; openMenu("chat"); });
+function drawBubble(g, id, px, py, named) {
+  const b = bubbles[id];
+  if (!b) return;
+  const w = Math.max(...b.lines.map(textWidth)) + 10, h = b.lines.length * 10 + 6, x = snap(px) + 8 - Math.floor(w / 2), y = snap(py) - (named ? 20 : 8) - h;
+  R(g, INK, x + 1, y - 1, w - 2, h + 2); R(g, INK, x - 1 + 1, y, w, h); R(g, "#ffffff", x + 1, y, w - 2, h);
+  R(g, INK, snap(px) + 5, y + h, 7, 1); R(g, "#ffffff", snap(px) + 6, y + h, 5, 1); R(g, INK, snap(px) + 6, y + h + 1, 5, 1); R(g, "#ffffff", snap(px) + 7, y + h + 1, 3, 1); R(g, INK, snap(px) + 8, y + h + 2, 1, 1);
+  b.lines.forEach((l, i) => drawText(g, l, x + 5, y + 4 + i * 10, INK));
+}
 
 /* ---------- 8. INPUT ---------- */
 const input = { keys: [], pad: null, tap: null, b: false };
@@ -2121,6 +2264,8 @@ function drawWorld(g, time) {
   }
   while (k < actors.length) actors[k++].draw();
   for (const p of friends) drawPeerLabel(g, p, time);
+  for (const p of friends) drawBubble(g, p.id, p.px, p.py, true);
+  if (state.me) drawBubble(g, state.me.id, player.px, player.py, false);
   g.restore();
 }
 function drawBox(g, speaker, lines, shown, complete, time) {
@@ -2173,7 +2318,7 @@ function render(time) {
 
 /* ---------- 13. MENU ---------- */
 let menuFrom = "world";
-const TITLES = { main: "Menu", friends: "Gioca con gli amici", map: "Mappa della provincia", export: "Esporta codice", import: "Importa codice", reset: "Nuova partita" };
+const TITLES = { main: "Menu", friends: "Gioca con gli amici", phrases: "Le mie frasi", chat: "Chat", map: "Mappa della provincia", export: "Esporta codice", import: "Importa codice", reset: "Nuova partita" };
 function setMsg(text, ok) { $("msg").textContent = text; $("msg").className = ok ? "ok" : "err"; }
 const NO_STORAGE = "Questo browser non permette di salvare. Usa \"Esporta codice\" per non perdere la partita.";
 function showView(v) {
@@ -2189,10 +2334,13 @@ function showView(v) {
     $("stEnc").textContent = state.stats.encounters.toLocaleString("it-IT");
     $("stSaved").textContent = hasSave && state.savedAt ? new Date(state.savedAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : "mai";
     $("stWhere").textContent = remote.write ? (remote.failed ? "online, in attesa" : "online") : storageOk ? "questo browser" : "non attivo";
-    $("btnFriends").hidden = !ONLINE;
+    $("btnFriends").hidden = !ONLINE; $("btnPhrases").hidden = !inWorld();
     if (!storageOk && !remote.write) setMsg(NO_STORAGE, false);
   }
-  if (v === "map") drawWorldMap();
+  $("menu").classList.toggle("top", v === "chat");
+  if (v === "phrases") showPhrases();
+  if (v === "chat") { chat.key = ""; drawChat(); }
+  if (v === "map") { mapTown = ""; mapKey = ""; refreshMap(); }
   if (v === "friends") { showFriends(); if (codeFrom(location.hash)) $("frCode").value = codeFrom(location.hash); }
   if (v === "export") $("outCode").value = encodeSave(state);
   if (v === "import") $("inCode").value = "";
@@ -2210,8 +2358,88 @@ function drawWorldMap() {
     blob(g, INK, x, y, on ? 6 : 4); blob(g, on ? "#d8402f" : "#fff8e4", x, y, on ? 5 : 3);
     const left = id === "ghiaie" || id === "bonate" || id === "treviglio" || id === "caravaggio", lx = left ? x - w - 7 : Math.round(clamp(x - w / 2, 2, 218 - w)), ly = left ? y - 6 : y - 21;
     R(g, INK, lx, ly, w, 13); R(g, on ? "#ffe9a8" : "#fff8e4", lx + 1, ly + 1, w - 2, 11); drawText(g, s, lx + 3, ly + 3, INK);
+    /* chi c'è: prima io, poi gli amici collegati, poi chi dorme */
+    const who = (on ? [{ look: myLook(), live: true }] : []).concat(sortedPeers().filter(p => placeOf(p.map) === id).map(p => ({ look: p.look, live: isOnline(p) })));
+    who.slice(0, who.length > 3 ? 2 : 3).forEach((p, i) => { g.globalAlpha = p.live ? 1 : 0.5; g.drawImage(charSprite(p.look, "down", 0), 2, 0, 12, 12, x + 8 + i * 12, y - 7, 12, 12); g.globalAlpha = 1; });
+    if (who.length > 3) drawText(g, "+" + (who.length - 2), x + 33, y - 4, INK);
   }
 }
+
+/* --- mappa del paese dall'alto, con le persone --- */
+let mapTown = "", viewDirect = false, mapKey = "", mapTimer = 0;
+const townImages = {};
+const myLook = () => state.me ? state.me.look : "hero";
+const placeOf = id => id === "fourkings" ? "presezzo" : id;
+const sortedPeers = () => [...net.peers.values()].sort((a, b) => isOnline(b) - isOnline(a) || a.name.localeCompare(b.name));
+function whereIs(p) {
+  const m = MAPS[p.map], zone = m.zone ? m.zone(p.x, p.y) : m.name;
+  return p.map === "fourkings" ? "FOUR KINGS, Presezzo" : zone === m.name ? zone : zone + ", " + m.name;
+}
+function townImage(id) {                                            // disegnata una volta sola, poi riusata
+  if (townImages[id]) return townImages[id];
+  const back = currentMap, d = getMap(id);
+  applyMap(d);
+  const W = MAP_W * T, H = MAP_H * T, [full, f] = makeCanvas(W, H);
+  f.drawImage(groundCanvas, 0, 0);
+  for (let i = 0; i < tall.length; i++) if (tall[i]) f.drawImage(tallTile, (i % MAP_W) * T, Math.floor(i / MAP_W) * T);
+  for (const o of objects) if (o.draw) o.draw(f, o.px, o.py, 0); else f.drawImage(o.sprite, o.px, o.py);
+  applyMap(back);
+  const [c, g] = makeCanvas(660, Math.round(660 * H / W));
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+  g.drawImage(full, 0, 0, c.width, c.height);
+  return townImages[id] = c;
+}
+function drawTownMap(id) {
+  const img = townImage(id), c = $("townMap"), g = c.getContext("2d"), k = 660 / (MAPS[id].w * T), indoor = !!MAPS[id].indoor;
+  if (c.height !== img.height) c.height = img.height;
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 0, 0);
+  const at = (x, y) => [Math.round((x * T + 8) * k), Math.round((y * T + 8) * k)];
+  if (id === state.map) for (const n of npcs) { const [x, y] = at(n.x, n.y); blob(g, INK, x, y, indoor ? 11 : 7); blob(g, "#f7c948", x, y, indoor ? 9 : 5); }
+  const people = sortedPeers().filter(p => p.map === id).reverse().map(p => ({ x: p.x, y: p.y, look: p.look, name: p.name, live: isOnline(p) }));
+  if (id === state.map) people.push({ x: state.x, y: state.y, look: myLook(), name: "Tu", live: true, me: true });
+  for (const p of people) {
+    const [x, y] = at(p.x, p.y), w = textWidth(p.name) * 2 + 12, lx = clamp(x - w / 2, 2, 658 - w), up = y > 62, ly = up ? y - 47 : y + 22;
+    blob(g, INK, x, y, 20); blob(g, p.me ? "#d8402f" : p.live ? "#2f8f4e" : "#8b8b93", x, y, 18); blob(g, "#fff8e4", x, y, 14);
+    g.globalAlpha = p.live ? 1 : 0.6; g.drawImage(charSprite(p.look, "down", 0), 2, 0, 12, 12, x - 12, y - 13, 24, 24); g.globalAlpha = 1;
+    R(g, INK, lx - 2, ly - 2, w + 4, 26); R(g, p.me ? "#d8402f" : p.live ? "#1f6b3c" : "#5b5b66", lx, ly, w, 22);
+    g.save(); g.translate(lx + 6, ly + 4); g.scale(2, 2); drawText(g, p.name, 0, 0, "#ffffff"); g.restore();
+  }
+}
+function refreshMap() {
+  const town = mapTown, peers = sortedPeers(), on = peers.filter(isOnline).length;
+  $("worldMap").hidden = !!town; $("townMap").hidden = !town;
+  if (town) drawTownMap(town); else drawWorldMap();
+  $("menuTitle").textContent = town ? MAPS[town].name : TITLES.map;
+  $("mapHint").textContent = !town ? "Tocca un paese per vederlo da vicino." : town === state.map ? "I puntini gialli sono i personaggi del gioco." : "";
+  $("mapSwap").textContent = town ? "Torna alla provincia" : "Dove sono io: " + MAPS[state.map].name;
+  $("mapBack").textContent = viewDirect ? "Chiudi mappa" : "Indietro";
+  $("mapCount").textContent = !inWorld() ? "Amici" : on === 0 ? "Nessun amico online" : on === 1 ? "1 amico online" : on + " amici online";
+  const rows = inWorld() ? peers.map(p => [p.name, isOnline(p), whereIs(p), p.map]) : [], key = JSON.stringify([rows, inWorld()]);
+  if (key === mapKey) return;                                       // l'elenco si ricrea solo se cambia qualcosa
+  mapKey = key;
+  const list = $("mapList"); list.textContent = "";
+  for (const [name, live, where, map] of rows) {
+    const li = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b");
+    n.textContent = name; b.type = "button"; b.dataset.act = "mapGo"; b.dataset.map = map; if (!live) b.className = "off";
+    b.append(n, live ? " - " + where : " dorme - " + where); li.append(b); list.append(li);
+  }
+  if (!rows.length) { const li = document.createElement("li"); li.textContent = inWorld() ? "Manda l'invito: qui vedrai dove sono." : ONLINE ? "Entra in un mondo da \"Gioca con gli amici\" e li vedrai qui." : "Gli amici si vedono giocando dal sito."; list.append(li); }
+}
+$("worldMap").addEventListener("click", e => {
+  const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 220, y = (e.clientY - r.top) / r.height * 190;
+  const near = Object.keys(PLACES).map(id => [id, Math.hypot((PLACES[id][0] - x) * 0.55, PLACES[id][1] - 3 - y)]).sort((a, b) => a[1] - b[1])[0];
+  if (near[1] < 24) { mapTown = near[0]; refreshMap(); }
+});
+// Contatore sul pulsante e mappa sempre aggiornata mentre è aperta
+setInterval(() => {
+  const on = inWorld() ? [...net.peers.values()].filter(isOnline).length : 0, text = on ? `Mappa (${on})` : "Mappa", news = unread(), label = news ? `Chat (${news})` : "Chat";
+  $("btnMap").setAttribute("aria-label", on ? `Mappa, ${on} amici online` : "Mappa");
+  $("btnChat").hidden = !inWorld();
+  if ($("btnChat").textContent !== label) $("btnChat").textContent = label;
+  if ($("btnMap").textContent !== text) $("btnMap").textContent = text;
+  if (mode === "menu" && !document.querySelector('[data-view="map"]').hidden) refreshMap();
+}, 500);
 function openMenu(view) {
   if (loading) return;
   if (!["world", "dialog", "title"].includes(mode)) return;         // non durante un incontro
@@ -2233,10 +2461,15 @@ async function copyCode() {
   setMsg(ok ? "Codice copiato." : "Copia non riuscita: tieni premuto sul codice e copialo a mano.", ok);
 }
 const ACTIONS = {
-  close: closeMenu,
+  close: () => closeMenu(),
   main: () => showView("main"),
-  map: () => showView("map"),
+  map: () => { viewDirect = false; showView("map"); },
+  mapSwap: () => { mapTown = mapTown ? "" : state.map; refreshMap(); },
+  mapGo: b => { mapTown = b.dataset.map; refreshMap(); $("panel").scrollTop = 0; },
+  mapBack: () => { if (viewDirect) closeMenu(); else showView("main"); },
   friends: () => showView("friends"),
+  phrases: () => showView("phrases"),
+  savePhrases,
   ...friendActions,
   export: () => showView("export"),
   import: () => showView("import"),
@@ -2251,7 +2484,8 @@ const ACTIONS = {
   resetYes: () => { startFrom(Object.assign(newState(), { me: state.me })); closeMenu(); }
 };
 $("btnMenu").addEventListener("click", () => openMenu());
-$("menu").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) ACTIONS[b.dataset.act](); });
+$("menu").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) ACTIONS[b.dataset.act](b); });
+$("btnMap").addEventListener("click", () => { viewDirect = true; openMenu("map"); });
 
 /* ---------- 14. AVVIO E CICLO PRINCIPALE ---------- */
 function update(dt) {
