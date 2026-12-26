@@ -1738,6 +1738,7 @@ if (ONLINE) setInterval(pushMe, 15000);
 
 function updatePeers(dt) {
   notice.t += dt;
+  if (toasts.length) { toasts.forEach(m => m.t += dt); toasts = toasts.filter(m => m.t < TOAST_TIME); }
   for (const id in bubbles) if ((bubbles[id].t += dt) > 6) delete bubbles[id];
   for (const p of peersHere()) {
     const dx = p.x * T - p.px, dy = p.y * T - p.py, far = Math.abs(dx) + Math.abs(dy);
@@ -1802,7 +1803,7 @@ async function enterWorld(me, text) {
   try { await api(me.world, "players/" + me.id, "PUT", mePublic()); }
   catch (e) { state.me = before; setMsg("Non riesco a collegarmi. Controlla la connessione e riprova.", false); return; }
   if (menuFrom === "title") menuFrom = "world";
-  saveGame(); connectWorld(); queueRemote(true);
+  saveGame(); connectWorld(); queueRemote(true); pushMe();
   try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {}
   showView("friends"); setMsg(text, true);
 }
@@ -1852,10 +1853,12 @@ function savePhrases() {
 
 /* --- chat del mondo: worlds/<codice>/chat/<chiave ordinata nel tempo> --- */
 const chat = { es: null, items: new Map(), retry: 0, first: true, sending: false, key: "" };
+const TOAST_TIME = 5;                                               // secondi in cui il messaggio resta in alto
+let toasts = [];
 let bubbles = Object.create(null);                                  // id giocatore -> fumetto sopra la testa
 const chatKeys = () => [...chat.items.keys()].sort();
 const chatOpen = () => mode === "menu" && !document.querySelector('[data-view="chat"]').hidden;
-function closeChat() { clearTimeout(chat.retry); if (chat.es) chat.es.close(); Object.assign(chat, { es: null, first: true, key: "" }); chat.items.clear(); bubbles = Object.create(null); }
+function closeChat() { clearTimeout(chat.retry); if (chat.es) chat.es.close(); Object.assign(chat, { es: null, first: true, key: "" }); chat.items.clear(); bubbles = Object.create(null); toasts = []; }
 function connectChat() {
   closeChat();
   if (!inWorld()) return;
@@ -1867,7 +1870,7 @@ function connectChat() {
       if (path.length > 1) return;
       if (!path.length && !patch) chat.items.clear();
       const all = path.length ? { [path[0]]: m.data } : m.data || {};
-      for (const k of Object.keys(all)) readMessage(k, all[k]);
+      for (const k of Object.keys(all)) readMessage(k, all[k], path.length > 0 || patch);   // arrivato adesso, non dallo storico
       chat.first = false;
       if (chatOpen()) drawChat();
     } catch (err) {}
@@ -1877,20 +1880,18 @@ function connectChat() {
   es.addEventListener("error", down); es.addEventListener("cancel", () => { es.close(); down(); });
   trimChat(world);
 }
-function readMessage(k, v) {
+function readMessage(k, v, fresh) {
   if (!isId(k)) return;
   if (!v) { chat.items.delete(k); return; }
   const text = cleanText(v.s, 80);
   if (typeof v !== "object" || !isId(v.i) || !text || chat.items.has(k)) return;
   const m = { from: v.i, name: cleanName(v.n) || "Amico", text, t: Number.isFinite(v.t) ? v.t : 0 };
   chat.items.set(k, m);
-  if (chat.first || Math.abs(serverNow() - m.t) > 30000) return;    // i messaggi vecchi restano solo nell'elenco
+  if (chat.first || !fresh) return;    // i messaggi vecchi restano solo nell'elenco
   bubbles[m.from] = { lines: wrapText(gameText(text), 96).slice(0, 4), t: 0 };
-  const p = net.peers.get(m.from);
-  if (m.from !== state.me.id && !(p && p.map === state.map)) {
-    let line = m.name + ": " + gameText(text);
-    while (textWidth(line) > UW - 34) line = line.slice(0, -4) + "...";
-    notice = { text: line, t: 0 };
+  if (m.from !== state.me.id && !chatOpen()) {                      // avviso in alto, senza aprire la chat
+    toasts.push({ name: m.name + ":", lines: wrapText(m.name + ": " + gameText(text), Math.min(UW, 260) - 26).slice(0, 4), t: 0 });
+    if (toasts.length > 3) toasts.shift();
   }
 }
 // La chat tiene gli ultimi 200 messaggi: il resto viene tolto quando qualcuno entra
@@ -1899,6 +1900,7 @@ async function trimChat(world) {
 }
 function unread() { return inWorld() ? [...chat.items].filter(([k, m]) => k > (state.me.seen || "") && m.from !== state.me.id).length : 0; }
 function drawChat() {
+  toasts = [];                                                      // letti nella chat: non serve più l'avviso
   const keys = chatKeys(), list = $("chatList"), now = keys.join();
   const lastKey = keys[keys.length - 1];
   if (lastKey && lastKey > (state.me.seen || "")) { state.me.seen = lastKey; dirty = true; }
@@ -1928,6 +1930,17 @@ async function sendChat() {
 }
 $("chatForm").addEventListener("submit", e => { e.preventDefault(); sendChat(); });
 $("btnChat").addEventListener("click", () => { viewDirect = true; openMenu("chat"); });
+function drawToasts(g, y) {
+  const w = Math.min(UW, 260) - 10, x = Math.floor((UW - w) / 2);
+  for (const m of toasts) {
+    const h = m.lines.length * 11 + 8;
+    g.globalAlpha = REDUCED ? 1 : clamp(Math.min(m.t / 0.2, (TOAST_TIME - m.t) / 0.4), 0, 1);
+    R(g, INK, x, y, w, h); R(g, "#f6ecd2", x + 1, y + 1, w - 2, h - 2); R(g, "#2f7a45", x + 1, y + 1, 3, h - 2);
+    m.lines.forEach((l, i) => drawText(g, l, x + 9, y + 6 + i * 11, INK));
+    if (m.lines[0].startsWith(m.name)) drawText(g, m.name, x + 9, y + 6, "#b9472f");
+    g.globalAlpha = 1; y += h + 2;
+  }
+}
 function drawBubble(g, id, px, py, named) {
   const b = bubbles[id];
   if (!b) return;
@@ -2307,9 +2320,12 @@ function render(time) {
   const g = ctx;
   g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = false;
   const shown = mode === "menu" ? menuFrom : mode;
-  if (shown === "battle") { drawBattle(g, time); return; }
+  if (shown === "battle") { drawBattle(g, time); drawToasts(g, 5); return; }
   drawWorld(g, time);
-  if (shown === "title") drawTitle(g, time); else { drawBanner(g, banner, 5); drawBanner(g, notice, banner.t > 2.6 ? 5 : 25); }
+  if (shown === "title") drawTitle(g, time); else {
+    const b = banner.t <= 2.6 ? 20 : 0, n = notice.t <= 2.6 && notice.text ? 20 : 0;
+    drawBanner(g, banner, 5); drawBanner(g, notice, 5 + b); drawToasts(g, 5 + b + n);
+  }
   if (shown === "dialog" && dialog) drawBox(g, dialog.speaker, dialog.pages[dialog.p], Math.floor(dialog.shown), dialog.shown >= pageLength(), time);
   if (shown === "travel") { g.globalAlpha = trip ? clamp(fx.t / 0.25, 0, 1) : clamp((0.6 - fx.t) / 0.3, 0, 1); R(g, "#10181a", 0, 0, VW, VH); g.globalAlpha = 1; }
   if (shown === "transition") drawTransition(g);
