@@ -186,6 +186,10 @@
     #dpad { width: min(19vw, 46vh, 170px); } #ab { width: min(21vw, 58vh, 200px); }
     #bar { padding: 0 6px 10px; }
   }
+#chatList li.news{align-self:center;max-width:94%;margin:4px auto;padding:3px 10px;background:none;border:0;box-shadow:none;text-align:center;font-size:.86em;opacity:.85}
+  #mapList .duo { display: flex; gap: 6px; } #mapList .duo button { flex: 1; min-width: 0; } #mapList .duo .prof { flex: 0 0 auto; width: auto; padding: 5px 12px; text-align: center; background: #ecdcb0; font-weight: bold; }
+  #prView { display: block; width: 100%; image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 8px; margin-bottom: 8px; } #prView[hidden] { display: none; }
+  .prnum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; } .prnum div { background: #fffaf0; border: 1px solid #b9aa7e; border-radius: 8px; padding: 6px 4px; text-align: center; } .prnum b { display: block; font-size: 16px; overflow-wrap: anywhere; } .prnum span { font-size: 12px; color: #5d553e; }
 </style>
 </head>
 <body>
@@ -406,6 +410,13 @@
         <h3 id="mapCount"></h3>
         <ul id="mapList"></ul>
         <button class="mbtn main" type="button" data-act="mapBack" id="mapBack">Indietro</button>
+      </div>
+
+      <div data-view="friend" hidden>
+        <canvas id="prView" width="192" height="80" role="img" aria-label="Il personaggio del tuo amico"></canvas>
+        <p id="prInfo"></p>
+        <div id="prBody"></div>
+        <button class="mbtn main" type="button" id="prBack">Torna agli amici</button>
       </div>
 
       <div data-view="export" hidden>
@@ -993,7 +1004,7 @@ function buildFourKings() {
 /* ---------- ELENCO DELLE MAPPE ----------
    Per aggiungere un paese: una funzione build, una voce qui e le uscite che lo collegano. */
 const MAPS = {
-  verdello:   { name: "Verdello", w: 88, h: 41, build: buildVerdello, piazza: [28, 18], crosswalk: [29, 32, 26], trainX: 2, zone: verdelloZone,
+  verdello:   { name: "Verdello", w: 88, h: 41, build: buildVerdello, piazza: [28, 18], crosswalk: [29, 32, 26], trainX: 2,
                 npcs: [["rosina", 32, 21, "down"], ["gino", 40, 22, "left"], ["mafi", 30, 22, "right"], ["rava", 41, 20, "down"], ["duzio", 38, 34, "left"], ["simba", 34, 22, "left", 1]] },
   base:       { name: "Base", w: 18, h: 12, build: buildBase, indoor: true, npcs: [] },
   terno:      { name: "Terno d'Isola", w: 40, h: 66, build: buildTerno, piazza: [22, 14], crosswalk: [28, 30, 20], trainX: 2, npcs: [["mazo", 25, 17, "right"], ["dossi", 30, 16, "down"]] },
@@ -2722,8 +2733,10 @@ function readMessage(k, v, fresh) {
   const text = cleanText(v.s, 80);
   if (typeof v !== "object" || !isId(v.i) || !text || chat.items.has(k)) return;
   const m = { from: v.i, name: cleanName(v.n) || "Amico", text, t: Number.isFinite(v.t) ? v.t : 0 };
+  if (text.startsWith(NEWS.trim())) { m.text = text.slice(1).trim(); m.news = true; if (!m.text) return; }
   chat.items.set(k, m);
   if (chat.first || !fresh) return;    // i messaggi vecchi restano solo nell'elenco
+  if (m.news) { if (m.from !== state.me.id && !chatOpen()) { const t = gameText(m.text); toasts.push({ name: m.name, lines: wrapText(m.name + (t[0] === "," ? "" : " ") + t, toastWidth() - 18).slice(0, 6), t: 0, dead: / mort[oa] /.test(" " + t) }); while (toasts.length > 3) toasts.shift(); sfx("chat"); } return; }
   bubbles[m.from] = { lines: wrapText(gameText(text), 96).slice(0, 4), t: 0 };
   if (m.from !== state.me.id && chatOpen()) sfx("chat");
   if (m.from !== state.me.id && !chatOpen()) {                      // avviso in alto, senza aprire la chat
@@ -2735,7 +2748,7 @@ function readMessage(k, v, fresh) {
 async function trimChat(world) {
   try { const all = Object.keys(await api(world, "chat") || {}).filter(isId).sort(); for (const k of all.slice(0, Math.max(0, all.length - 200)).slice(0, 40)) await api(world, "chat/" + k, "DELETE"); } catch (e) {}
 }
-function unread() { return inWorld() ? [...chat.items].filter(([k, m]) => k > (state.me.seen || "") && m.from !== state.me.id).length : 0; }
+function unread() { return inWorld() ? [...chat.items].filter(([k, m]) => k > (state.me.seen || "") && m.from !== state.me.id && !m.news).length : 0; }
 function drawChat() {
   toasts = [];                                                      // letti nella chat: non serve più l'avviso
   const keys = chatKeys(), list = $("chatList"), now = keys.join();
@@ -2748,14 +2761,30 @@ function drawChat() {
     const m = chat.items.get(k), li = document.createElement("li"), b = document.createElement("b"), tm = document.createElement("time"), d = new Date(m.t);
     b.textContent = m.from === state.me.id ? "Tu" : m.name;
     tm.textContent = d.toLocaleString("it-IT", d.toDateString() === today ? { hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    if (m.news) { li.className = "news"; b.textContent = m.name; li.append(b, (m.text[0] === "," ? "" : " ") + m.text + " ", tm); list.append(li); continue; }
     if (m.from === state.me.id) li.className = "me";
     li.append(b, " ", tm, document.createElement("br"), m.text); list.append(li);
   }
   if (!keys.length) { const li = document.createElement("li"); li.textContent = "Nessun messaggio. Scrivi tu il primo!"; list.append(li); }
   list.scrollTop = list.scrollHeight;
 }
+/* --- avvisi del gruppo: passano dalla chat, con un segno davanti --- */
+const NEWS = "\u00a4 ", DONNE = ["rosina", "ivana", "ambra", "bianca", "wilma", "franca", "pina", "lella", "ada", "wanda", "barbara"];
+const DOVE = { roggia: "nei Cunicoli della roggia", profonda: "nella Grotta profonda", bosco: "nel Bosco del Brembo", magazzino: "nel Magazzino dei Bastoni", cantine: "nelle Cantine della villa", miniera: "nella Miniera della polenta", binario: "al Binario 13", cripta: "nella Cripta dei nomi", castello: "nel Castello nella nebbia", torre: "nella Torre di Stefàno", unicorno: "nella Radura dell'unicorno", minotauro: "nel Labirinto del minotauro", idra: "nella Pozza dell'idra", cerbero: "al Cancello di cerbero", trex: "nel Nido del T-Rex",
+  base: "alla Base", ghiaie: "alle Ghiaie", fourkings: "al FOUR KINGS", scuola: "a scuola", oratorio: "all'oratorio", officina: "in officina", palestra: "in palestra", club: "al Nebbia Club", baita: "nella baita", grotta: "nella grotta", ospedale: "in ospedale", cinema: "al cinema", centro: "al centro commerciale", museo: "al museo", biblioteca: "in biblioteca", cascina: "in cascina", villa: "nella villa abbandonata", cablotec: "alla Cablotec", bisca: "nella bisca" };
+const inPaese = m => DOVE[m] || "a " + MAPS[m].name;
+const doveSono = () => { const d = currentMap.def.dun; return d ? DOVE[d.id] : currentMap.def.home ? "in una casa di " + MAPS[placeOf(state.map)].name : DOVE[state.map] || "a " + MAPS[state.map].name; };
+const ilBoss = n => { n = n.replace(/^Il /, ""); return /^(Serpe|Ragna)/.test(n) ? "la " + n : /^(Orco|Angelo|Arpia|Unicorno|Idra)/.test(n) ? "l'" + n : /^(Stefàno|Cerbero)/.test(n) ? n : "il " + n; };
+async function news(text, again) {
+  if (!inWorld()) return; const world = state.me.world, key = Math.max(0, Math.round(serverNow())).toString(36).padStart(9, "0") + randomId(6);
+  try { await api(world, "chat/" + key, "PUT", { i: state.me.id, n: state.me.name, s: cleanText(NEWS + text, 80), t: { ".sv": "timestamp" } }); }
+  catch (e) { if (!again) setTimeout(() => { if (inWorld() && state.me.world === world) news(text, true); }, 6000); }
+}
+function newsBoss(f) {                                              // in gruppo lo manda uno solo, con i nomi di tutti
+  if (!amHost()) return; const l = mates().map(p => p.name), who = l.length ? (l.length > 1 ? ", " + l.slice(0, -1).join(", ") : "") + " e " + l[l.length - 1] + " hanno sconfitto " : "ha sconfitto ", a = who + ilBoss(f.B.n), b = a + " " + doveSono(); news(b.length <= 77 ? b + "!" : a + "!");
+}
 async function sendChat() {
-  const el = $("chatText"), text = cleanText(el.value, 80);
+  const el = $("chatText"), text = cleanText(el.value.replace(/\u00a4/g, ""), 80);
   if (!text || chat.sending || !inWorld()) return;
   chat.sending = true; setMsg("", true);
   const key = Math.max(0, Math.round(serverNow())).toString(36).padStart(9, "0") + randomId(6);
@@ -2777,7 +2806,7 @@ function drawToasts(g, y) {
   for (const m of toasts) {
     const h = m.lines.length * 11 + 8;
     g.globalAlpha = REDUCED ? 1 : clamp(Math.min(m.t / 0.2, (TOAST_TIME - m.t) / 0.4), 0, 1);
-    R(g, INK, x, y, w, h); R(g, "#f6ecd2", x + 1, y + 1, w - 2, h - 2); R(g, m.name ? "#2f7a45" : "#e0a63c", x + 1, y + 1, 3, h - 2);
+    R(g, INK, x, y, w, h); R(g, "#f6ecd2", x + 1, y + 1, w - 2, h - 2); R(g, m.dead ? "#c23b2e" : m.name ? "#2f7a45" : "#e0a63c", x + 1, y + 1, 3, h - 2);
     m.lines.forEach((l, i) => drawText(g, l, x + 9, y + 6 + i * 11, INK));
     if (m.name && m.lines[0].startsWith(m.name)) drawText(g, m.name, x + 9, y + 6, "#b9472f");
     g.globalAlpha = 1; y += h + 2;
@@ -3022,6 +3051,7 @@ function updateBody(dt) {                 // chiamata solo mentre si gioca: da o
   if (state.hp <= 0) die();
 }
 function die() {
+  { const d = currentMap.def.dun, w = !d && !state.water ? " di sete" : !d && !state.food ? " di fame" : ""; news("è mort" + (DONNE.includes(myLook()) ? "a" : "o") + w + " " + doveSono() + (d && dunOf(d.id).fl > 1 ? ", piano " + d.f : "") + "."); }
   const lost = bagCount();
   const bed = /^[hg]_/.test(state.bed.map) && !readHome(state.bed.map.slice(2)) && (!inWorld() || live.ready) ? { map: "base", x: 8, y: 9 } : state.bed;
   Object.assign(state, { inv: {}, hp: maxHp(), food: 70, water: 70, map: bed.map, x: bed.x, y: bed.y, dir: "down" });
@@ -3644,7 +3674,7 @@ function buyPet(k) {
   if (state.lv < PET_LV[PETS[k].t]) return `Serve il livello ${PET_LV[PETS[k].t]}.`;
   if (state.pets.length >= 20) return "Hai già venti animali. Basta così!";
   if (!take("eur", PETS[k].p)) return "Non hai abbastanza soldi.";
-  state.pets.push({ k, n: PETS[k].name, l: Math.max(1, Math.floor(state.lv * 0.5)), x: 0, a: 20 }); state.pet = state.pets.length - 1; petReset(); saveGame(); pushMe(); storyCheck();
+  state.pets.push({ k, n: PETS[k].name, l: Math.max(1, Math.floor(state.lv * 0.5)), x: 0, a: 20 }); state.pet = state.pets.length - 1; petReset(); saveGame(); pushMe(); storyCheck(); if (PETS[k].t === 3) news("ha preso un animale leggendario: " + PETS[k].name + "!");
   return "";
 }
 const PET_LINES = ["ti guarda e aspetta che riparti.", "è felice di stare con te.", "ha trovato un odore interessante.", "vorrebbe uno spuntino."];
@@ -3854,13 +3884,13 @@ const eqCode = () => "hbsf".split("").map(k => state.eq[k] ? GEAR[state.eq[k]].t
 const W_IDS = Object.keys(GEAR).filter(k => GEAR[k].t === "w");
 function gainGear(k) {                                              // le armi e le armature trovate non si perdono mai
   if (owns(k)) { const e = Math.round((GEAR[k].p || runPay(GEAR[k].lv)) * 0.4); give("eur", e); say(`${GEAR[k].n}: ce l'hai già. +${e} €`); return; }
-  state.gear[k] = 0; say("Nuovo: " + GEAR[k].n + "!"); sfx("quest");
+  state.gear[k] = 0; say("Nuovo: " + GEAR[k].n + "!"); sfx("quest"); if (GEAR[k].q === 4) news("ha ottenuto un oggetto leggendario: " + GEAR[k].n + "!");
   const g = GEAR[k], old = GEAR[state.eq[g.t]]; if (state.lv >= g.lv && (!old || g.d > old.d)) state.eq[g.t] = k; saveGame(); pushMe();
 }
 function gainXp(n, quiet) {
   if (state.rest > 0) n *= 1.1 + 0.05 * homeRank(); if (state.lv >= LV_MAX) return; n = Math.round(n); state.xp += n; dirty = true;
   if (quiet !== true) floatText("+" + n + " exp", player.px + 8, player.py - 16, "#bfe8ff");
-  while (state.lv < LV_MAX && state.xp >= xpNeed(state.lv)) { state.xp -= xpNeed(state.lv); state.lv++; state.hp = maxHp(); sfx("level"); flash = 0.7; notice = { text: "Livello " + state.lv + "!", t: 0 }; say("Hai un punto abilità da spendere."); const n = DUNS.filter(d => d.lv === state.lv); if (n.length) say("Ora puoi entrare: " + n.map(d => d.name + " (" + placeName(d.at[0]) + ")").join(", ") + "."); saveGame(); pushMe(); }
+  while (state.lv < LV_MAX && state.xp >= xpNeed(state.lv)) { state.xp -= xpNeed(state.lv); state.lv++; state.hp = maxHp(); sfx("level"); if (state.lv % 10 === 0) news((DONNE.includes(myLook()) ? "è arrivata" : "è arrivato") + " al livello " + state.lv + "!"); flash = 0.7; notice = { text: "Livello " + state.lv + "!", t: 0 }; say("Hai un punto abilità da spendere."); const n = DUNS.filter(d => d.lv === state.lv); if (n.length) say("Ora puoi entrare: " + n.map(d => d.name + " (" + placeName(d.at[0]) + ")").join(", ") + "."); saveGame(); pushMe(); }
   if (state.lv >= LV_MAX) state.xp = 0;
 }
 const placeName = m => MAPS[placeOf(m)].name;
@@ -3924,7 +3954,7 @@ function rollGear(seed, lv, kind) {                                 // kind: 0 n
   return [base + "~" + Math.floor(seed % 2176782336).toString(36), [L, q, aff.join(".")]];
 }
 function gainLoot(id, v) {
-  if (owns(id)) return; if (!makeLoot(id, v)) return;
+  if (owns(id)) return; if (!makeLoot(id, v)) return; if (v[1] === 4) news("ha trovato un oggetto leggendario: " + GEAR[id].n + "!");
   if (Object.keys(state.loot).length >= LOOT_MAX) { const e = scrap(id); give("eur", e); say(`Armadio pieno: ${GEAR[id].n} venduta per ${e} €.`); return; }
   state.loot[id] = v; state.gear[id] = 0; sfx(v[1] > 2 ? "quest" : "pick"); say(`${RAR[v[1]]}: ${GEAR[id].n}`);
   const g = GEAR[id], old = GEAR[state.eq[g.t]]; if (state.lv >= g.lv && !old) state.eq[g.t] = id; dirty = true;
@@ -4338,11 +4368,13 @@ function dropLoot(f, seed, L, kind) { const [id, v] = rollGear(seed, L, kind); d
 function takeDrop(o) { if (o.mat) { give(o.mat, 1); say("Trovato: " + ITEMS[o.mat].name); sfx("pick"); } else gainLoot(o.id, o.v); dirty = true; }
 function collectDrops() { for (const o of drops) takeDrop(o); drops = []; }   // quello che resta a terra non si perde
 function midDown(D, f, r, purse) {                                   // guardiano di metà strada: apre la scala
+  newsBoss(f);
   const k = "m_" + D.id, first = !state.flags[k]; state.flags[k] = true; foes = foes.filter(o => !o.minion); sfx("quest"); flash = 0.6; zones = [];
   const e = Math.round(runPay(recLv(D)) * (first ? 0.2 : 0.06) * purse); give("eur", e); floatText("+" + e + "€", f.px + 8, f.py - 8, "#ffe27a"); if (first || r() < 0.3) dropLoot(f, Math.floor(r() * 2e9), Math.min(LV_MAX, f.L), 1); drops.push({ x: f.px, y: f.py + 12, mat: D.mat, q: 1, t: 0 });
   if (first) pendingTalk = { who: f.B.n, lines: f.B.end }; else say("Hai battuto di nuovo " + f.B.n + "."); saveGame();
 }
 function bossDown(D, f, r, purse) {
+  newsBoss(f);
   foes = []; shots = []; zones = []; sfx("quest"); flash = 0.8; const first = !state.flags["b_" + D.id], run = Math.min(1, 0.3 + 0.7 * (state.runk[D.id] || 0) / Math.max(1, dunTotal(D) * 0.5)); state.flags["b_" + D.id] = true; state.runk[D.id] = 0; state.clear = D.id;
   const e = Math.round(runPay(recLv(D)) * (D.beast ? 0.4 : 0.35) * (first ? 2 : run) * purse); give("eur", e); floatText("+" + e + "€", f.px + 8, f.py - 8, "#ffe27a"); if (first || r() < 0.6) dropLoot(f, Math.floor(r() * 2e9), Math.min(LV_MAX, f.L), 2);
   if (first) { if (D.beast) state.flags["sblocca_" + D.beast] = true; if (D.loot) gainGear(D.loot); give(D.mat, 4);
@@ -4720,7 +4752,7 @@ function drawFiuto(g, time) {                                       // freccia a
 }
 function storyTown() { const f = fiutoGoal(); return f ? placeOf(f.m) : ""; }
 function nextStep(s) {
-  const talk = s.w && !s.has, pay = s.e || s.boss ? nice(runPay([1, 1, 3, 5, 7, 9, 12, 15, 18, 21, 25, 27, 30][s.c]) * (s.boss ? 0.5 : 0.2)) : 0; state.story = { i: state.story.i + 1, c: 0, r: 0 }; if (s.g && !owns(s.g)) gainGear(s.g); if (pay) give("eur", pay);
+  const talk = s.w && !s.has, pay = s.e || s.boss ? nice(runPay([1, 1, 3, 5, 7, 9, 12, 15, 18, 21, 25, 27, 30][s.c]) * (s.boss ? 0.5 : 0.2)) : 0; state.story = { i: state.story.i + 1, c: 0, r: 0 }; if (state.story.i === STORY.length) news("ha finito la storia!"); if (s.g && !owns(s.g)) gainGear(s.g); if (pay) give("eur", pay);
   gainXp(xpNeed(Math.min(state.lv, 29)) * (talk || s.scene ? 0.03 : s.boss ? 0.2 : 0.1), true);
   const n = stepNow(); if (n && n.c !== s.c) { notice = { text: "Capitolo " + n.c + ": " + CHAPTERS[n.c], t: -2 }; sfx("quest"); } else sfx("trade");
   if (!talk && !s.scene) say("Storia: fatto!" + (pay ? " +" + pay + " €" : "")); if (n && !n.scene && !n.tut) say(stepHint(n)); fiutoWay.k = ""; saveGame(); pushMe(); if (n && (n.at || s.at)) enterNpcs(); if (n && n.tut && mode !== "title") tutorialFoe(); storyCheck();
@@ -4977,7 +5009,7 @@ function endEncounter() { mode = "fadein"; fx.t = 0; input.tap = null; }
 function updateFx(dt) {
   fx.t += dt;
   if (mode === "travel") {
-    if (trip && fx.t > 0.28) { Object.assign(state, { map: trip.map, x: trip.x, y: trip.y, dir: trip.dir }); trip = null; enterMap(); showBanner(); saveGame(); pushMe(); }
+    if (trip && fx.t > 0.28) { const was = placeOf(state.map); Object.assign(state, { map: trip.map, x: trip.x, y: trip.y, dir: trip.dir }); trip = null; enterMap(); showBanner(); if (!currentMap.def.dun && placeOf(state.map) === was) banner.t = 9; saveGame(); pushMe(); }
     if (!trip && fx.t > 0.6) mode = "world";
   }
   if (mode === "transition" && fx.t > 1.45) { mode = "battle"; fx.t = 0; }
@@ -5177,7 +5209,7 @@ function render(time) {
 
 /* ---------- 13. MENU ---------- */
 let menuFrom = "world";
-const TITLES = { main: "Menu", settings: "Impostazioni", skills: "Abilità", recap: "La storia fin qui", friends: "Invita amici", phrases: "Le mie frasi", audio: "Musica ed effetti", chat: "Chat", bag: "Zaino", shop: "Negozio", chest: "Cesta", train: "Treno: dove vai?", quests: "Missioni", gear: "Zaino", smith: "Armi e armature", forge: "Banco da lavoro", gate: "Ingresso", jobs: "Bacheca dei lavoretti", bj: "Blackjack", agency: "Agenzia immobiliare", home: "Casa mia", bell: "Campanello", door: "Alla porta", petshop: "Negozio di animali", pets: "Zaino", trades: "Scambi", offer: "Nuovo scambio", map: "Mappa della provincia", export: "Esporta codice", import: "Importa codice", reset: "Nuova partita" };
+const TITLES = { friend: "Profilo", main: "Menu", settings: "Impostazioni", skills: "Abilità", recap: "La storia fin qui", friends: "Invita amici", phrases: "Le mie frasi", audio: "Musica ed effetti", chat: "Chat", bag: "Zaino", shop: "Negozio", chest: "Cesta", train: "Treno: dove vai?", quests: "Missioni", gear: "Zaino", smith: "Armi e armature", forge: "Banco da lavoro", gate: "Ingresso", jobs: "Bacheca dei lavoretti", bj: "Blackjack", agency: "Agenzia immobiliare", home: "Casa mia", bell: "Campanello", door: "Alla porta", petshop: "Negozio di animali", pets: "Zaino", trades: "Scambi", offer: "Nuovo scambio", map: "Mappa della provincia", export: "Esporta codice", import: "Importa codice", reset: "Nuova partita" };
 function setMsg(text, ok) { $("msg").textContent = text; $("msg").className = ok ? "ok" : "err"; }
 const NO_STORAGE = "Questo browser non permette di salvare. Usa \"Esporta codice\" per non perdere la partita.";
 function showView(v) {
@@ -5263,6 +5295,32 @@ function foundPoi(id) {                                             // chi gioca
 }
 function visitPoi(id) { if (id === "mercato" && state.map !== "bonate") return; const p = POIS.find(q => q.id === id); if (!p || state.flags["n_" + id]) return; const was = foundPoi(id); state.flags["n_" + id] = true; dirty = true; if (!was) say("Sulla mappa: " + p.n); }
 
+/* --- profilo di un amico: si legge dal suo ultimo salvataggio nel mondo --- */
+let profId = "";
+function asPlayer(s, fn) {                                          // fa i conti come se fossi lui, poi torna tutto com'era
+  const mine = state; state = s; bonusKey = ""; try { return fn(); } finally { state = mine; bonusKey = ""; for (const k of Object.keys(mine.loot)) makeLoot(k, mine.loot[k]); }
+}
+async function openProfile(id) {
+  const p = net.peers.get(id); if (!p || !inWorld()) return; profId = id; showView("friend"); $("menuTitle").textContent = p.name; $("prInfo").textContent = "Un attimo..."; $("prBody").textContent = ""; $("prView").hidden = true; $("panel").scrollTop = 0;
+  const world = state.me.world; let code; try { code = await api(world, "saves/" + id); } catch (e) { if (profId === id) $("prInfo").textContent = "Non riesco a collegarmi. Riprova tra poco."; return; }
+  if (profId !== id || !inWorld() || state.me.world !== world) return; const keep = Object.keys(state.loot).map(k => [k, state.loot[k]]), s = code ? decodeSave(String(code)) : null;
+  if (!s) { for (const [k, v] of keep) makeLoot(k, v); $("prInfo").textContent = p.name + " non ha ancora salvato una partita che posso leggere."; return; }
+  asPlayer(s, () => drawProfile(p, s));
+}
+function drawProfile(p, s) {
+  const c = $("prView"), g = c.getContext("2d"), look = p.look, code = eqCode(); c.hidden = false; g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; R(g, "#6aa94c", 0, 0, 96, 40);
+  for (const [d, x] of [["down", 8], ["left", 36], ["up", 64]]) { if (d === "up") drawWeapon(g, s.eq.w, x + 4, 20, d); g.drawImage(charSprite(look, d, 0, code), x, 6); if (d !== "up") drawWeapon(g, s.eq.w, x + 4, 20, d); }
+  $("prInfo").textContent = isOnline(p) ? "Online - " + whereIs(p) : "Offline - " + (lastSeen(p) ? lastSeen(p) + " - " : "") + whereIs(p);
+  const B = $("prBody"), box = el("div", "", "prnum"), num = (t, v) => { const d = el("div"); d.append(el("b", String(v)), el("span", t)); box.append(d); }, h2 = t => B.append(el("h3", t)), list = rows => { const u = el("ul", "", "rows"); u.append(...rows); B.append(u); }, it = n => n.toLocaleString("it-IT");
+  num("Livello", s.lv); num("Soldi", it(s.money) + " €"); num("Vita", hearts(maxHp())); num("Danno", Math.round(wDamage())); num("Difesa", String(defence()).replace(".", ",")); num("Nemici battuti", it(s.kills)); num("Boss battuti", DUNS.filter(D => s.flags["b_" + D.id]).length + " su " + DUNS.length); num("Morti", it(s.stats.deaths)); num("Case", Object.keys(HOMES).filter(h => (readHome(h) || {}).o === p.id).length); B.append(box);
+  h2("Equipaggiamento"); const eq = Object.keys(SLOTS).filter(t => s.eq[t]).map(t => gearRow(s.eq[t], [])); if (eq.length) list(eq); else B.append(el("p", "Non ha niente addosso."));
+  h2("Abilità"); const sk = Object.keys(SKILLS).filter(k => s.sk[k]); B.append(el("p", (s.el ? "Elemento: " + ELEM[s.el].n + ". " : "") + (sk.length ? Object.keys(BRANCH).filter(b => spent(b)).map(b => BRANCH[b][0] + " " + spent(b)).join(", ") + "." : "Nessuna abilità imparata.")));
+  if (sk.length) list(sk.map(k => { const li = rowEl("", SKILLS[k].n + " " + s.sk[k] + "/3" + (s.slot.includes(k) ? " (tasto Speciale)" : ""), SKILLS[k].i, []); if (SKILLS[k].a) li.prepend(iconCan(k, BRANCH[SKILLS[k].b][1])); return li; }));
+  h2("Animale"); const a = s.pets[s.pet]; if (a) list([petRow(a.k, a.n, `${PETS[a.k].name}, livello ${a.l}. ${SKILL_TEXT[PET_SKILL[a.k]]}.`, [])]); else B.append(el("p", s.pets.length ? "Nessuno con sé: a casa ne ha " + s.pets.length + "." : "Non ha ancora animali."));
+  h2("Storia"); const q = STORY[s.story.i]; B.append(el("p", q ? `Capitolo ${q.c}: ${CHAPTERS[q.c]}.` : "L'ha finita tutta!"));
+}
+$("prBack").addEventListener("click", () => { profId = ""; mapPeople = true; viewDirect = true; showView("map"); });
+
 /* --- mappa del paese dall'alto, con le persone --- */
 let mapPeople = false;
 let mapTown = "", viewDirect = false, mapKey = "", mapTimer = 0;
@@ -5334,14 +5392,14 @@ function refreshMap() {
     const list = $("mapList"); list.textContent = ""; for (const p of l) { const ok = foundPoi(p.id), li = el("li", "", "poi" + (ok ? "" : " no")), b = el("b", ok ? p.n : "Negozio da scoprire"); b.style.setProperty("--c", ok ? p.c : "#8d8a96"); li.append(b, ok ? p.i : "Vai a vedere di persona cos'è"); list.append(li); } return;
   }
   $("mapCount").textContent = !inWorld() ? "Amici" : on === 0 ? "Nessun amico online" : on === 1 ? "1 amico online" : on + " amici online";
-  const rows = inWorld() ? peers.map(p => [p.name, isOnline(p), whereIs(p), p.map, isOnline(p) ? "" : lastSeen(p)]) : [], key = "p" + JSON.stringify([rows, inWorld()]);
+  const rows = inWorld() ? peers.map(p => [p.name, isOnline(p), whereIs(p), p.map, isOnline(p) ? "" : lastSeen(p), p.id]) : [], key = "p" + JSON.stringify([rows, inWorld()]);
   if (key === mapKey) return;                                       // l'elenco si ricrea solo se cambia qualcosa
   mapKey = key;
   const list = $("mapList"); list.textContent = "";
-  for (const [name, live, where, map, ago] of rows) {
+  for (const [name, live, where, map, ago, pid] of rows) {
     const li = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b");
     n.textContent = name; b.type = "button"; b.dataset.act = "mapGo"; b.dataset.map = map; if (!live) b.className = "off";
-    b.append(n, live ? " online - " + where : " offline - " + (ago ? ago + " - " : "") + where); li.append(b); list.append(li);
+    b.append(n, live ? " online - " + where : " offline - " + (ago ? ago + " - " : "") + where); const pr = el("button", "Profilo", "prof"); pr.type = "button"; pr.setAttribute("aria-label", "Profilo di " + name); pr.addEventListener("click", () => openProfile(pid)); li.className = "duo"; li.append(b, pr); list.append(li);
   }
   if (!rows.length) { const li = document.createElement("li"); li.textContent = inWorld() ? "Manda l'invito: qui vedrai dove sono." : ONLINE ? "Entra in un mondo da \"Invita amici\" e li vedrai qui." : "Gli amici si vedono giocando dal sito."; list.append(li); }
 }
@@ -5541,8 +5599,8 @@ function drawAgency() {
   if (agPick) {
     const i = homeInfo(agPick), n = readHome(agPick), text = `Casa ${i.size}, ${i.zone}`;
     rows.push(rowEl("", text, !n ? `${MAPS[agTown].name}. Con giardino. Dal livello ${i.lv}.` : isMine(n) ? "È già tua." : "VENDUTA. Proprietario " + n.n + ".", n ? [] : [["Compra " + i.price + " €", async () => {
-      const id = agPick; setMsg("Firmo i documenti...", true); const m = await buyHome(id);
-      if (!m) sfx("friend"); drawAgency(); setMsg(m || "La casa è tua! Vai alla porta e premi A per entrare.", !m);
+      const id = agPick, info = homeInfo(id).price; setMsg("Firmo i documenti...", true); const m = await buyHome(id);
+      if (!m) { sfx("friend"); news("ha comprato casa " + inPaese(HOMES[id].town) + " per " + info.toLocaleString("it-IT") + " €!"); } drawAgency(); setMsg(m || "La casa è tua! Vai alla porta e premi A per entrare.", !m);
     }, state.money < i.price || state.lv < i.lv]]));
   }
   fillList("agList", rows, "Nessuna casa scelta. Verde: in vendita. Rosso: venduta.");
@@ -5580,7 +5638,7 @@ function drawHome() {
     for (const [i, name] of [[3, "Fiori alle finestre"], [4, "Lucine sul tetto"]]) rows.push(rowEl("", name, n.c[i] ? "Si vedono da fuori." : "", [n.c[i] ? ["Togli", () => changeHome(h => { h.c[i] = 0; }, 0, "Tolto.")] : [EXTRA_COST + " €", () => changeHome(h => { h.c[i] = 1; }, EXTRA_COST, "Aggiunto: guarda la casa da fuori!"), state.money < EXTRA_COST]]));
   }
   if (homeTab === "guests") { empty = inWorld() ? "Nel tuo mondo non c'è ancora nessun altro." : "Quando giocherai con gli amici potrai dare le chiavi a chi vuoi."; rows = !inWorld() ? [] : sortedPeers().map(p => { const has = n.a.includes(p.id); return rowEl("", p.name, has ? "Ha le chiavi" : "Deve suonare", [[has ? "Togli chiavi" : "Dai le chiavi", () => changeHome(h => { h.a = has ? h.a.filter(a => a !== p.id) : [...h.a, p.id]; }, 0, has ? "Chiavi tolte." : p.name + " ora può entrare quando vuole.")]]); }); }
-  if (homeTab === "sell") rows = [rowEl("", "Vendi la casa con tutto dentro", "Riprendi metà di quello che hai speso. Non si può annullare.", [["Vendi per " + homeValue(id) + " €", async () => { setMsg("Vendo...", true); const m = await sellHome(id); if (m) setMsg(m, false); else { closeMenu(); evict(); say("Casa venduta."); sfx("coin"); } }]])];
+  if (homeTab === "sell") rows = [rowEl("", "Vendi la casa con tutto dentro", "Riprendi metà di quello che hai speso. Non si può annullare.", [["Vendi per " + homeValue(id) + " €", async () => { setMsg("Vendo...", true); const m = await sellHome(id); if (m) setMsg(m, false); else { closeMenu(); evict(); say("Casa venduta."); sfx("coin"); news("ha venduto la sua casa " + inPaese(HOMES[id].town) + "."); } }]])];
   fillList("homeList", rows, empty);
 }
 function refreshHomeViews() { if (!$("homeView").hidden) drawHome(); if (!document.querySelector('[data-view="agency"]').hidden) drawAgency(); }
