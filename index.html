@@ -86,6 +86,11 @@
     min-height: 44px; padding: 0 11px; box-shadow: 0 4px 0 var(--shell-lo); cursor: pointer; touch-action: manipulation;
   }
 
+  #bar button { position: relative; }
+  #bar button[data-n]::after { content: attr(data-n); position: absolute; top: -6px; right: -4px; min-width: 19px; padding: 3px 5px; border-radius: 10px; background: var(--brick); color: #fff; font: 700 11px/1.2 var(--font); text-align: center; }
+  #bar #btnNet[data-n]::after { background: #2f8f4e; }
+  @media (max-width: 420px) { #bar button { font-size: 12px; padding: 0 8px; } #bar { gap: 5px; padding: 0 5px 13px; } }
+
   /* Menu */
   #menu {
     position: absolute; inset: 0; z-index: 5; background: #0b1711cc; display: flex; align-items: center; justify-content: center;
@@ -162,6 +167,7 @@
   #mapList button.off { background: transparent; color: #6b6248; }
   #mapList b::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: #2f8f4e; }
   #mapList .off b::before { background: #a59c80; }
+  #mapList .poi { padding: 7px 0; border-bottom: 1px solid #d9c89c; line-height: 1.3; } #mapList .poi b { display: block; } #mapList .poi b::before { background: var(--c); border-radius: 2px; } #mapList .poi.no { color: #77705c; }
   #worldMap { cursor: pointer; display: block; width: 100%; image-rendering: pixelated; border: 2px solid var(--ink); border-radius: 8px; }
   #panel textarea {
     width: 100%; height: 118px; resize: none; padding: 10px; font: 16px/1.35 var(--font); color: var(--ink);
@@ -202,7 +208,7 @@
       <button class="round mini" id="btnHeal" type="button"><canvas width="32" height="32"></canvas></button>
     </div>
   </div>
-  <div id="bar"><button id="btnMap" type="button">Mappa</button><button id="btnChat" type="button" hidden>Chat</button><button id="btnHome" type="button" hidden>Arreda</button><button id="btnSkills" type="button">Abilità</button><button id="btnBag" type="button">Zaino</button><button id="btnMenu" type="button">Menu</button></div>
+  <div id="bar"><button id="btnMap" type="button">Mappa</button><button id="btnNet" type="button" hidden>Online</button><button id="btnChat" type="button" hidden>Chat</button><button id="btnHome" type="button" hidden>Arreda</button><button id="btnSkills" type="button">Abilità</button><button id="btnBag" type="button">Zaino</button><button id="btnMenu" type="button">Menu</button></div>
 
   <div id="menu" hidden>
     <div id="panel" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
@@ -2120,14 +2126,15 @@ function drawNight(g, camX, camY) {
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 }
 const HEART = ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"];
-function drawHud(g, time) {
-  const x = UW - 50, y = 4, rows = Math.ceil(maxHp() / 10), h = rows * 7 + 4;
-  g.globalAlpha = 0.78; R(g, "#1a1626", x - 4, y - 2, 52, 51 + h); g.globalAlpha = 1; P5(g, "#6b5f86", x - 4, y - 2, 52, 0.5); P5(g, "#6b5f86", x - 4, y + 48.5 + h, 52, 0.5);
-  const low = state.hp <= 4 && !REDUCED && time % 0.8 < 0.35;
+const BAR_IC = { stam: ["0001100", "0011000", "0111110", "0001100", "0011000", "0010000"], food: ["0111110", "1111111", "0000000", "1111111", "1111111", "0111110"], water: ["0001000", "0011100", "0111110", "1111111", "1111111", "0111110"], xp: ["0001000", "0001000", "1111111", "0111110", "0110110", "1100011"] };
+function drawHud(g, time) {                                         // cuori, poi fiato, fame, sete, esperienza e ora; livello e soldi stanno nello Zaino
+  const x = UW - 50, y = 4, h = Math.ceil(maxHp() / 10) * 7, H = h + 47, blink = !REDUCED && time % 0.8 < 0.35;
+  g.globalAlpha = 0.78; R(g, "#1a1626", x - 4, y - 2, 52, H); g.globalAlpha = 1; P5(g, "#6b5f86", x - 4, y - 2, 52, 0.5); P5(g, "#6b5f86", x - 4, y - 2.5 + H, 52, 0.5);
+  const low = state.hp <= 4 && blink;
   for (let i = 0; i < maxHp() / 2; i++) HEART.forEach((row, j) => { for (let k = 0; k < 7; k++) if (row[k] === "1") R(g, state.hp >= i * 2 + (k < 4 ? 1 : 2) ? low ? "#ffb0a4" : j < 2 && k < 3 ? "#ff8a7a" : "#ee4a3c" : "#4a4458", x + i % 5 * 9 + k, y + 1 + j + Math.floor(i / 5) * 7); });
-  const bar = (v, max, col, yy) => { P5(g, "#0b0912", x, yy, 45, 3); P5(g, v / max < 0.2 && col !== "#b48aff" && !REDUCED && time % 0.8 < 0.35 ? "#ffffff" : col, x + 0.5, yy + 0.5, 44 * clamp(v / max, 0, 1), 2); P5(g, "#ffffff66", x + 0.5, yy + 0.5, 44 * clamp(v / max, 0, 1), 0.5); };
-  bar(stam, maxStam(), "#58d868", y + h - 2); bar(state.food, 100, "#e9a23b", y + h + 2); bar(state.water, 100, "#58b8ea", y + h + 6); bar(state.lv >= LV_MAX ? 1 : state.xp, state.lv >= LV_MAX ? 1 : xpNeed(state.lv), "#b48aff", y + h + 10);
-  drawText(g, "Lv " + state.lv, x, y + h + 15, state.rest > 0 ? "#9fe8a0" : "#e6d8ff"); const c = clockText(); drawText(g, c, x, y + h + 26, isNight() ? "#a9bdf2" : "#fff8e4"); const e = state.money > 9999 ? Math.floor(state.money / 1000) + "k€" : state.money + "€"; drawText(g, e, x, y + h + 37, "#ffe27a");
+  const bar = (ic, v, max, col, n, warn) => { const yy = y + h + 2 + n * 8, q = clamp(v / max, 0, 1), c = warn && q < 0.2 && blink ? "#ffffff" : col; BAR_IC[ic].forEach((row, j) => { for (let k = 0; k < 7; k++) if (row[k] === "1") R(g, c, x + k, yy + j); }); P5(g, "#0b0912", x + 10, yy + 1, 35, 4); P5(g, c, x + 10.5, yy + 1.5, 34 * q, 3); P5(g, "#ffffff66", x + 10.5, yy + 1.5, 34 * q, 0.5); };
+  bar("stam", stam, maxStam(), "#58d868", 0); bar("food", state.food, 100, "#e9a23b", 1, true); bar("water", state.water, 100, "#58b8ea", 2, true); bar("xp", state.lv >= LV_MAX ? 1 : state.xp, state.lv >= LV_MAX ? 1 : xpNeed(state.lv), "#b48aff", 3);
+  const c = clockText(); drawText(g, c, x, y + h + 35, isNight() ? "#a9bdf2" : "#fff8e4");
 }
 function centerText(g, s, y, color) { drawText(g, s, Math.floor((UW - textWidth(s)) / 2), y, color); }
 function drawSleep(g, time) {
@@ -2228,7 +2235,7 @@ const newState = () => ({
   bed: { map: "base", x: 8, y: 9 }, clock: 180000, got: [], out: {}, homes: {}, pets: [], pet: -1,
   quests: {}, biz: { sold: 0, bought: 0 }, job: null, jobs: [], dug: [],
   lv: 1, xp: 0, gear: {}, eq: {}, story: { i: 0, c: 0, r: 0 }, dun: {}, rest: 0, orto: 0, nanna: 0, kills: 0, bounty: null,
-  sk: {}, slot: ["", ""], el: "", elp: [], rito: -1, loot: {}, runk: {}, qs: {}, me: null       // me = profilo per giocare con gli amici
+  sk: {}, slot: ["", ""], el: "", elp: [], rito: -1, loot: {}, runk: {}, qs: {}, clear: "", me: null       // me = profilo per giocare con gli amici
 });
 let state = newState();
 let hasSave = false, dirty = false, saveTimer = 0, storageOk = true;
@@ -2280,6 +2287,7 @@ function sanitizeSave(raw) {
   if (raw.biz) s.biz = { sold: int(raw.biz.sold), bought: int(raw.biz.bought) };
   if (raw.job && has(JOB_PEOPLE, raw.job.to)) s.job = { to: raw.job.to, pay: Math.min(9999, int(raw.job.pay)), what: int(raw.job.what) % PARCELS.length };
   for (const k of ["jobs", "dug"]) if (Array.isArray(raw[k])) s[k] = raw[k].filter(v => typeof v === "string" && v.length < 24).slice(-60);
+  if (DUNS.some(D => D.id === raw.clear)) s.clear = raw.clear;
   s.savedAt = int(raw.savedAt);
   s.me = cleanMe(raw.me);
   return s;
@@ -4038,7 +4046,7 @@ function makeFoe(k, L, x, y, B, el = 0, mul = 1) {
 const foeName = f => f.B ? f.B.n : f.F.n + (f.el ? " " + ELITE[f.el][0] : ""), diffLv = f => f.L + (f.B ? f.B.m ? 1 : 2 : f.el ? 1.5 : 0);
 function clearFight() { collectDrops(); if (room.last && room.host === myId() && inWorld() && room.map !== state.map && ![...net.peers.values()].some(p => p.map === room.map && isOnline(p))) api(state.me.world, roomPath(), "DELETE").catch(() => {}); foes = []; shots = []; rings = []; zones = []; traps = []; bolts = []; bossFoe = null; floorFoes = 0; tut = null; }
 function spawnFoes() {
-  clearFight(); const d = currentMap.def.dun; room = newRoom(); if (!d) { tutorialFoe(); return; }
+  clearFight(); const d = currentMap.def.dun; room = newRoom(); if (!d || d.id !== state.clear) state.clear = ""; if (!d) { tutorialFoe(); return; }
   const D = dunOf(d.id); state.dun[d.id] = Math.max(state.dun[d.id] || 1, d.f); dirty = true;
   if (mates().length) { room.wait = 0.01; return; }                 // c'è già qualcuno: aspetto i suoi nemici
   fillFloor();
@@ -4046,6 +4054,7 @@ function spawnFoes() {
 function fillFloor() {
   const d = currentMap.def.dun; if (!d) return; const D = dunOf(d.id), L = dunLayout(d.id, d.f), lv = floorLv(D, d.f), n = 1 + mates().length, mul = 1 + 0.6 * (n - 1), up = 1 + 0.1 * (n - 1);
   foes = []; nextFid = 1; floorSeed = Math.floor(Math.random() * 1e6) + 1; room.host = myId(); room.wait = 0; room.size = n; let el = 0;
+  if (state.clear === d.id) return;                                 // capo già battuto in questo giro: piani vuoti finché non esci
   const pick = () => { const c = D.foes.filter(k => FOES[k].mag), p = D.foes.filter(k => !FOES[k].mag); return c.length && Math.random() < 0.26 ? c[Math.floor(Math.random() * c.length)] : p[Math.floor(Math.random() * p.length)]; };
   const spots = L.foes.concat(L.foes.filter((_, i) => i % 10 < n - 1).map(([x, y]) => [x, y]));
   spots.forEach(([x, y], i) => { if (solid[idx(x, y)] || Math.abs(x - state.x) + Math.abs(y - state.y) <= 6) return; const e = el < 2 && (d.f > 1 || D.lv > 1) && Math.random() < 0.07 ? 1 + Math.floor(Math.random() * 5) : 0; if (e) el++; const f = makeFoe(pick(), Math.max(1, Math.round((lv + Math.random() * 0.8 - 0.3) * 10) / 10), x, y, null, e, mul); f.at *= up; foes.push(f); });
@@ -4162,7 +4171,7 @@ function dropLoot(f, seed, L, kind) { const [id, v] = rollGear(seed, L, kind); d
 function takeDrop(o) { if (o.mat) { give(o.mat, 1); say("Trovato: " + ITEMS[o.mat].name); sfx("pick"); } else gainLoot(o.id, o.v); dirty = true; }
 function collectDrops() { for (const o of drops) takeDrop(o); drops = []; }   // quello che resta a terra non si perde
 function bossDown(D, f, r, purse) {
-  foes = []; shots = []; zones = []; sfx("quest"); flash = 0.8; const first = !state.flags["b_" + D.id], run = Math.min(1, 0.3 + 0.7 * (state.runk[D.id] || 0) / Math.max(1, dunTotal(D) * 0.5)); state.flags["b_" + D.id] = true; state.runk[D.id] = 0;
+  foes = []; shots = []; zones = []; sfx("quest"); flash = 0.8; const first = !state.flags["b_" + D.id], run = Math.min(1, 0.3 + 0.7 * (state.runk[D.id] || 0) / Math.max(1, dunTotal(D) * 0.5)); state.flags["b_" + D.id] = true; state.runk[D.id] = 0; state.clear = D.id;
   const e = Math.round(runPay(recLv(D)) * (D.beast ? 0.4 : 0.35) * (first ? 2 : run) * purse); give("eur", e); floatText("+" + e + "€", f.px + 8, f.py - 8, "#ffe27a"); if (first || r() < 0.6) dropLoot(f, Math.floor(r() * 2e9), Math.min(LV_MAX, f.L), 2);
   if (first) { if (D.beast) state.flags["sblocca_" + D.beast] = true; if (D.loot) gainGear(D.loot); give(D.mat, 4);
     pendingTalk = { who: D.boss.n, lines: D.boss.end, then: () => { say(D.beast ? PETS[D.beast].name + " sbloccato!" : "Trofeo per casa tua: lo trovi in Arreda."); storyCheck(); if (elWaiting() && mode === "world") openView("skills", () => { skTab = "el"; }); } }; } else say(D.boss.n + " battuto di nuovo.");
@@ -4627,7 +4636,7 @@ const bjLocked = () => !$("bjView").hidden && (bj.phase === "play" || !!(bj.tour
 const TILE_ACTIONS = {
   gate: id => useGate(id),
   loot: k => openLoot(k),
-  smith: () => { viewDirect = true; openMenu("smith"); },
+  smith: () => { visitPoi("smith_" + state.map); viewDirect = true; openMenu("smith"); },
   forge: () => { if (!inMyHome()) { openDialog("", ["Un banco da lavoro ben tenuto. Ma non è tuo."]); return; } viewDirect = true; openMenu("forge"); },
   orto: () => { if (inMyHome()) usePlot(); else openDialog("", ["Che orto curato. Meglio non toccare: non è tuo."]); },
   cuccia: () => usePetBed(),
@@ -4663,7 +4672,7 @@ function enterMap() {
   if (currentMap.def.home) unstick();
   placePlayer(); spawnNpcs(currentMap); placePicks(); petReset(); spawnFoes();
   if (state.map[0] === "h" && inMyHome() && !readHome(homeHere()).i.length && mode !== "title") say("Casa tua! Tocca \"Arreda\" per comprare i mobili.");
-  train.wait = 4 + Math.random() * 10;
+  train.wait = 4 + Math.random() * 10; if (mode !== "title") visitPoi({ base: "base", fourkings: "kings", centro: "centro" }[state.map]);
 }
 function placePlayer() {
   Object.assign(player, { px: state.x * T, py: state.y * T, lx: state.x * T, ly: state.y * T, moving: false, walk: 0, swing: null, push: null, dash: null }); slept = false;
@@ -5025,15 +5034,31 @@ function drawWorldMap() {
     blob(g, INK, x, y, on ? 6 : 4); blob(g, on ? "#d8402f" : "#fff8e4", x, y, on ? 5 : 3);
     const left = id === "ghiaie" || id === "bonate" || id === "treviglio" || id === "caravaggio", lx = left ? x - w - 7 : Math.round(clamp(x - w / 2, 2, 218 - w)), ly = left ? y - 6 : y - 21;
     R(g, INK, lx, ly, w, 13); R(g, on ? "#ffe9a8" : "#fff8e4", lx + 1, ly + 1, w - 2, 11); drawText(g, s, lx + 3, ly + 3, INK);
-    DUNS.filter(d => placeOf(d.at[0]) === id).forEach((d, i) => { const X = lx + 1 + i * 7, Y = ly + 14; R(g, INK, X, Y, 6, 6); R(g, state.lv < d.lv ? "#5b5b66" : { grey: "#c9c5d2", green: "#3fb85a", yellow: "#f2c230", red: "#e0402f" }[hardness(recLv(d))], X + 1, Y + 1, 4, 4); });
+    if (!mapPeople) DUNS.filter(d => placeOf(d.at[0]) === id).forEach((d, i) => { const X = lx + 1 + i * 7, Y = ly + 14; R(g, INK, X, Y, 6, 6); R(g, state.lv < d.lv ? "#5b5b66" : { grey: "#c9c5d2", green: "#3fb85a", yellow: "#f2c230", red: "#e0402f" }[hardness(recLv(d))], X + 1, Y + 1, 4, 4); });
     /* chi c'è: prima io, poi gli amici collegati, poi chi dorme */
-    const who = (on ? [{ look: myLook(), live: true }] : []).concat(sortedPeers().filter(p => placeOf(p.map) === id).map(p => ({ look: p.look, live: isOnline(p) })));
+    const who = (on ? [{ look: myLook(), live: true }] : []).concat((mapPeople ? sortedPeers() : []).filter(p => placeOf(p.map) === id).map(p => ({ look: p.look, live: isOnline(p) })));
     who.slice(0, who.length > 3 ? 2 : 3).forEach((p, i) => { g.globalAlpha = p.live ? 1 : 0.5; g.drawImage(charSprite(p.look, "down", 0), 6, 6, 12, 12, x + 8 + i * 12, y - 7, 12, 12); g.globalAlpha = 1; });
     if (who.length > 3) drawText(g, "+" + (who.length - 2), x + 33, y - 4, INK);
   }
 }
 
+/* --- negozi importanti: si scoprono andandoci --- */
+const POIS = [
+  { id: "base", town: "verdello", x: 28, y: 17, n: "La Base", i: "Letti per dormire e ceste", c: "#3f9650" }, { id: "farmacia", town: "verdello", x: 70, y: 24, n: "Farmacia", i: "Cerotti, medicine, elisir", c: "#2f9d8a" },
+  { id: "smith_terno", town: "terno", x: 33, y: 40, n: "Armaiolo", i: "Armi e armature", c: "#6b7280" },
+  { id: "kings", town: "presezzo", x: 12, y: 18, n: "FOUR KINGS", i: "Vendi quello che trovi. Sempre aperto", c: "#c9302a" }, { id: "ferramenta", town: "presezzo", x: 66, y: 18, n: "Ferramenta", i: "Pala per i tesori, torcia", c: "#8a5830" },
+  { id: "smith_ghiaie", town: "ghiaie", x: 44, y: 20, n: "Fucina", i: "Armi e armature", c: "#6b7280" },
+  { id: "mercato", town: "bonate", x: 25, y: 34, n: "Mercato", i: "Polenta, pane, uova", c: "#d98a2a" },
+  { id: "agenzia", town: "treviglio", x: 25, y: 31, n: "Vendita case", i: "Agenzia immobiliare", c: "#2b5fa8" }, { id: "centro", town: "treviglio", x: 53, y: 32, n: "Centro commerciale", i: "Un po' di tutto, aperto anche di notte", c: "#8a4fc0" },
+  { id: "animali", town: "caravaggio", x: 10, y: 18, n: "Negozio animali", i: "Compagni di viaggio", c: "#c0568a" }
+];
+function foundPoi(id) {                                             // chi giocava già ritrova i posti in cui è sicuramente stato
+  if (state.flags["n_" + id]) return true; const old = { kings: () => state.flags.bangla && state.biz.sold + state.biz.bought > 0, agenzia: () => myHomes().length, animali: () => state.pets.length, base: () => state.stats.deaths > 0 }[id]; return !!(old && old());
+}
+function visitPoi(id) { if (id === "mercato" && state.map !== "bonate") return; const p = POIS.find(q => q.id === id); if (!p || state.flags["n_" + id]) return; const was = foundPoi(id); state.flags["n_" + id] = true; dirty = true; if (!was) say("Sulla mappa: " + p.n); }
+
 /* --- mappa del paese dall'alto, con le persone --- */
+let mapPeople = false;
 let mapTown = "", viewDirect = false, mapKey = "", mapTimer = 0;
 const townImages = {};
 const myLook = () => state.me ? state.me.look : "hero";
@@ -5069,7 +5094,13 @@ function drawTownMap(id) {
   const at = (x, y) => [Math.round((x * T + 8) * k), Math.round((y * T + 8) * k)];
   for (const h of townHomes(id)) if (isMine(readHome(h))) { const [x, y] = at(HOMES[h].x + HOMES[h].w / 2 - 0.5, HOMES[h].y + 1), w = textWidth("CASA") * 2 + 8; R(g, "#2b5fa8", x - w / 2, y - 11, w, 22); g.save(); g.translate(x - w / 2 + 4, y - 7); g.scale(2, 2); drawText(g, "CASA", 0, 0, "#ffffff"); g.restore(); }
   if (id === state.map) for (const n of npcs) { const [x, y] = at(n.x, n.y); blob(g, INK, x, y, indoor ? 11 : 7); blob(g, "#f7c948", x, y, indoor ? 9 : 5); }
-  const people = sortedPeers().filter(p => p.map === id).reverse().map(p => ({ x: p.x, y: p.y, look: p.look, name: p.name, live: isOnline(p) }));
+  const taken = [];
+  if (!mapPeople) for (const p of POIS) if (p.town === id) {
+    const ok = foundPoi(p.id), [x, y] = at(p.x, p.y), t = ok ? p.n : "Negozio da scoprire", w = textWidth(t) * 2 + 14, lx = clamp(x - w / 2, 4, 656 - w), up = y > 70, col = ok ? p.c : "#77757f"; let ly = up ? y - 48 : y + 20;
+    while (taken.some(q => Math.abs(q[1] - ly) < 32 && lx < q[0] + q[2] + 6 && lx + w + 6 > q[0])) ly += up ? -32 : 32; taken.push([lx, ly, w]);
+    R(g, INK, x - 3, Math.min(ly + 13, y), 6, Math.abs(y - ly - 13)); blob(g, INK, x, y, 11); blob(g, col, x, y, 9); blob(g, "#fff8e4", x, y, 4); R(g, INK, lx - 3, ly - 3, w + 6, 30); R(g, col, lx, ly, w, 24); R(g, "#ffffff44", lx, ly, w, 2); g.save(); g.translate(lx + 7, ly + 5); g.scale(2, 2); drawText(g, t, 0, 0, ok ? "#ffffff" : "#d8d6de"); g.restore();
+  }
+  const people = (mapPeople ? sortedPeers() : []).filter(p => p.map === id).reverse().map(p => ({ x: p.x, y: p.y, look: p.look, name: p.name, live: isOnline(p) }));
   if (id === state.map) people.push({ x: state.x, y: state.y, look: myLook(), name: "Tu", live: true, me: true });
   for (const p of people) {
     const [x, y] = at(p.x, p.y), w = textWidth(p.name) * 2 + 12, lx = clamp(x - w / 2, 2, 658 - w), up = y > 62, ly = up ? y - 47 : y + 22;
@@ -5083,19 +5114,24 @@ function refreshMap() {
   const town = mapTown, peers = sortedPeers(), on = peers.filter(isOnline).length;
   $("worldMap").hidden = !!town; $("townMap").hidden = !town;
   if (town) drawTownMap(town); else drawWorldMap();
-  $("menuTitle").textContent = town ? MAPS[town].name : TITLES.map;
-  $("mapHint").textContent = !town ? "Tocca un paese per vederlo da vicino. I quadratini sono i luoghi pericolosi: verde facile, giallo impegnativo, rosso quasi impossibile, grigio scuro ancora chiuso." + (petSkill("fiuto") ? " Il cerchio arancione è dove ti porta la storia: il tuo animale la sente." : "") : town === state.map ? "I puntini gialli sono i personaggi del gioco." : "";
-  $("mapSwap").textContent = town ? "Torna alla provincia" : "Dove sono io: " + MAPS[state.map].name;
-  $("mapBack").textContent = viewDirect ? "Chiudi mappa" : "Indietro";
+  $("menuTitle").textContent = town ? MAPS[town].name : mapPeople ? "Online" : TITLES.map;
+  $("mapHint").textContent = mapPeople ? (town ? "" : "Tocca un nome o un paese per vedere dov'è.") : !town ? "Tocca un paese per vederlo da vicino. I quadratini sono i luoghi pericolosi: verde facile, giallo impegnativo, rosso quasi impossibile, grigio scuro ancora chiuso." + (petSkill("fiuto") ? " Il cerchio arancione è dove ti porta la storia: il tuo animale la sente." : "") : town === state.map ? "I puntini gialli sono i personaggi del gioco." : "";
+  $("mapSwap").textContent = town ? mapPeople ? "Torna a tutti" : "Torna alla provincia" : "Dove sono io: " + MAPS[state.map].name;
+  $("mapBack").textContent = viewDirect ? "Chiudi" : "Indietro";
+  $("mapCount").hidden = $("mapList").hidden = !mapPeople && !town;
+  if (!mapPeople) {                                                 // elenco dei negozi del paese
+    if (!town) return; const l = POIS.filter(p => p.town === town), key = JSON.stringify([town, l.map(p => foundPoi(p.id))]); $("mapCount").textContent = l.length ? "Negozi importanti" : ""; $("mapCount").hidden = !l.length; if (key === mapKey) return; mapKey = key;
+    const list = $("mapList"); list.textContent = ""; for (const p of l) { const ok = foundPoi(p.id), li = el("li", "", "poi" + (ok ? "" : " no")), b = el("b", ok ? p.n : "Negozio da scoprire"); b.style.setProperty("--c", ok ? p.c : "#8d8a96"); li.append(b, ok ? p.i : "Vai a vedere di persona cos'è"); list.append(li); } return;
+  }
   $("mapCount").textContent = !inWorld() ? "Amici" : on === 0 ? "Nessun amico online" : on === 1 ? "1 amico online" : on + " amici online";
-  const rows = inWorld() ? peers.map(p => [p.name, isOnline(p), whereIs(p), p.map]) : [], key = JSON.stringify([rows, inWorld()]);
+  const rows = inWorld() ? peers.map(p => [p.name, isOnline(p), whereIs(p), p.map]) : [], key = "p" + JSON.stringify([rows, inWorld()]);
   if (key === mapKey) return;                                       // l'elenco si ricrea solo se cambia qualcosa
   mapKey = key;
   const list = $("mapList"); list.textContent = "";
   for (const [name, live, where, map] of rows) {
     const li = document.createElement("li"), b = document.createElement("button"), n = document.createElement("b");
     n.textContent = name; b.type = "button"; b.dataset.act = "mapGo"; b.dataset.map = map; if (!live) b.className = "off";
-    b.append(n, live ? " - " + where : " dorme - " + where); li.append(b); list.append(li);
+    b.append(n, live ? " online - " + where : " offline - " + where); li.append(b); list.append(li);
   }
   if (!rows.length) { const li = document.createElement("li"); li.textContent = inWorld() ? "Manda l'invito: qui vedrai dove sono." : ONLINE ? "Entra in un mondo da \"Invita amici\" e li vedrai qui." : "Gli amici si vedono giocando dal sito."; list.append(li); }
 }
@@ -5106,16 +5142,10 @@ $("worldMap").addEventListener("click", e => {
 });
 // Contatore sul pulsante e mappa sempre aggiornata mentre è aperta
 setInterval(() => {
-  const on = inWorld() ? [...net.peers.values()].filter(isOnline).length : 0, text = on ? `Mappa (${on})` : "Mappa", news = unread(), label = news ? `Chat (${news})` : "Chat";
-  $("btnMap").setAttribute("aria-label", on ? `Mappa, ${on} amici online` : "Mappa");
-  $("btnChat").hidden = !inWorld();
-  evict();
-  const calls = doorCalls().length, own = inMyHome(), hb = calls ? `Porta (${calls})` : "Arreda";
-  $("btnHome").hidden = !calls && !own; if ($("btnHome").textContent !== hb) $("btnHome").textContent = hb;
-  const deals = offers().length, bagLabelText = deals ? `Zaino (${deals})` : "Zaino";
-  if ($("btnBag").textContent !== bagLabelText) $("btnBag").textContent = bagLabelText;
-  if ($("btnChat").textContent !== label) $("btnChat").textContent = label;
-  if ($("btnMap").textContent !== text) $("btnMap").textContent = text;
+  const put = (id, label, n, what) => { const b = $(id), v = n ? String(n) : ""; if (b.textContent !== label) b.textContent = label; if ((b.dataset.n || "") !== v) { if (v) { b.dataset.n = v; b.setAttribute("aria-label", label + ": " + v + " " + what); } else { delete b.dataset.n; b.removeAttribute("aria-label"); } } };
+  evict(); $("btnChat").hidden = $("btnNet").hidden = !inWorld();
+  put("btnNet", "Online", inWorld() ? [...net.peers.values()].filter(isOnline).length : 0, "amici online"); put("btnChat", "Chat", unread(), "messaggi nuovi"); put("btnBag", "Zaino", offers().length, "scambi proposti");
+  const calls = doorCalls().length; $("btnHome").hidden = !calls && !inMyHome(); put("btnHome", calls ? "Porta" : "Arreda", calls, "alla porta");
   if (mode === "menu" && !document.querySelector('[data-view="map"]').hidden) refreshMap();
 }, 500);
 function openMenu(view) {
@@ -5193,7 +5223,7 @@ const bagIds = () => Object.keys(ITEMS).filter(id => state.inv[id]);
 const hearts = n => String(n / 2).replace(".", ",");
 
 function drawBag() {
-  $("bagInfo").textContent = `${state.money} € - vita ${hearts(state.hp)} su ${hearts(maxHp())} - fame ${Math.round(state.food)}% - sete ${Math.round(state.water)}% - oggetti ${bagCount()} su ${bagMax()}`;
+  $("bagInfo").textContent = `Livello ${state.lv} - ${state.money} € - vita ${hearts(state.hp)} su ${hearts(maxHp())} - fame ${Math.round(state.food)}% - sete ${Math.round(state.water)}% - oggetti ${bagCount()} su ${bagMax()}`;
   fillList("bagList", bagIds().map(id => {
     const it = ITEMS[id], eat = it.food || it.water || it.use;
     const btns = []; if (eat) btns.push([it.use ? "Usa" : (it.water || 0) > (it.food || 0) ? "Bevi" : "Mangia", () => { if (danger() && alert()) { setMsg("Con i nemici addosso non c'è tempo: usa il tasto Cura.", false); return; } consume(id); drawBag(); setMsg(it.name + ": " + effectText(it) + ".", true); }]);
@@ -5204,6 +5234,7 @@ function drawBag() {
 }
 let shopId = "kings";
 function openShop(id) {
+  visitPoi(id);
   if (!SHOPS[id].night && isNight()) { openDialog("", [SHOPS[id].name + ": chiuso, riapre domattina.", "Il FOUR KINGS di Presezzo invece non chiude mai."]); return; }
   shopId = id; viewDirect = true; openMenu("shop");
 }
@@ -5277,6 +5308,7 @@ function tabRow(id, tabs, now, pick) {
   for (const [k, label] of tabs) { const b = el("button", label, k === now ? "on" : ""); b.type = "button"; b.setAttribute("aria-pressed", k === now); b.addEventListener("click", () => { sfx("ui"); pick(k); }); box.append(b); }
 }
 function openAgency() {
+  visitPoi("agenzia");
   if (isNight()) { openDialog("", ["Agenzia immobiliare: chiuso, riapre domattina."]); return; }
   agTown = "treviglio"; agPick = ""; viewDirect = true; openMenu("agency");
 }
@@ -5433,6 +5465,7 @@ function drawDoor() {
 /* --- animali --- */
 function petRow(k, title, sub, btns, locked) { const li = rowEl("", title, sub, btns); li.prepend(petIcon(k, locked)); return li; }
 function openPetshop() {
+  visitPoi("animali");
   if (isNight()) { openDialog("", ["Negozio di animali: chiuso. Dormono tutti, tranne il criceto."]); return; }
   viewDirect = true; openMenu("petshop");
 }
@@ -5459,7 +5492,8 @@ $("btnBag").addEventListener("click", () => { viewDirect = true; openMenu("bag")
 
 $("menu").addEventListener("click", e => { if (performance.now() < ghostUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
 $("menu").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) { sfx("ui"); ACTIONS[b.dataset.act](b); } });
-$("btnMap").addEventListener("click", () => { viewDirect = true; openMenu("map"); });
+$("btnMap").addEventListener("click", () => { mapPeople = false; viewDirect = true; openMenu("map"); });
+$("btnNet").addEventListener("click", () => { mapPeople = true; viewDirect = true; openMenu("map"); });
 
 /* ---------- 13b. ABILITÀ, ELEMENTO, TASTI, INIZIO DELLA STORIA ---------- */
 const IC = { giro: "3C4299A5A19E403C", schianto: "1818187E3C1800FF", urlo: "1032559595553210", frecce: "49EB494949494900", lama: "03070E1CB87060D0", trappola: "81C3A59999A5C381", palla: "3C7EDFFFFFFF7E3C", gelo: "995A3CFFFF3C5A99", scudo: "FF81818142422418", morso: "FFDB92000049DBFF", carica: "246666003C7E7E3C", cura2: "66FFFFFF7E3C1800", cura: "181818FFFF181818", scatto: "9048241224489000", fuoco: "08183C3E7E7E7E3C", acqua: "101038387C7C7C38", fulmine: "0E1C387E0C183020", terra: "00183C7E7EFFFFFF", vento: "00F804FE00FC020C", ombra: "1C387070707 83F1E".replace(" ", "") };
@@ -5505,7 +5539,7 @@ function showButtons() {
 function tickButtons() {
   const put = (id, v) => { const r = Math.round(clamp(v, 0, 1) * 50) * 2 + "%", e = $(id); if (e.dataset.cd !== r) { e.dataset.cd = r; e.style.setProperty("--cd", r); } }, S = SKILLS[state.slot[0]], cd = S ? (skillCd[state.slot[0]] || 0) / S.cd : 0;
   put("btnSkill", cd); put("btnHeal", healCd / 8); put("btnDash", danger() && stam < 16 ? 1 : 0); put("btnPow", state.el ? 1 - elCharge / 100 : 0); $("btnPow").classList.toggle("ready", !!state.el && elCharge >= 100);
-  const f = freePoints() + (elWaiting() ? 1 : 0), t = f ? `Abilità (${f})` : "Abilità"; if ($("btnSkills").textContent !== t) $("btnSkills").textContent = t;
+  const f = String(freePoints() + (elWaiting() ? 1 : 0) || ""), e = $("btnSkills"); if ((e.dataset.n || "") !== f) { if (f) { e.dataset.n = f; e.setAttribute("aria-label", "Abilità: " + f + " da scegliere"); } else { delete e.dataset.n; e.removeAttribute("aria-label"); } }
 }
 let holdT = 0, holdOn = false;
 const skillDown = () => { holdOn = true; if (!state.slot[1]) { holdOn = false; useSkill(0); return; } clearTimeout(holdT); holdT = setTimeout(() => { if (holdOn) { holdOn = false; useSkill(1); } }, 280); }, skillUp = () => { if (holdOn) { holdOn = false; clearTimeout(holdT); useSkill(0); } };
