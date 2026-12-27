@@ -2214,7 +2214,7 @@ const MIGRATIONS = {
   6: s => {                                                         // storia con l'inizio nuovo, missioni a passi
     const o = s.story && Number.isFinite(s.story.i) ? s.story.i : 0, i = o < 1 ? 0 : o < 2 ? 2 : o < 19 ? o + 2 : o < 20 ? 21 : o < 24 ? o + 3 : o < 25 ? 27 : o + 2, q = {}, qs = {};
     for (const k of Object.keys(s.quests || {})) { const v = s.quests[k]; if (v === 3) q[k] = 3; else if (v === 1 || v === 2) { q[k] = 1; qs[k] = { i: k === "mogu" && v === 2 ? 1 : 0, c: 0, t: 0 }; } }
-    return { ...s, v: 7, story: { ...(s.story || {}), i }, quests: q, qs, flags: { ...(s.flags || {}), ...(o > 0 || (s.stats && s.stats.steps > 300) ? { intro: true } : {}) } };
+    return { ...s, v: 7, story: { ...(s.story || {}), i }, quests: q, qs, flags: { ...(s.flags || {}), ...(o > 0 ? { intro: true } : {}) } };
   },
   5: s => ({ ...s, v: 6 }),                                         // livelli, armi e storia partono da zero
   4: s => ({ ...s, v: 5 }),                                         // missioni e confidenza col bangla partono da zero
@@ -5830,6 +5830,7 @@ registerHomes(); registerPlaces(); registerDungeons();
 loadGame();
 syncHomes();
 enterMap();
+showButtons();
 connectClaude();
 connectWorld();
 if (window.ResizeObserver) new ResizeObserver(resize).observe($("screen"));
