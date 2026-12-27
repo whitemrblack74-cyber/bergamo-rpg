@@ -4468,7 +4468,7 @@ function liftFriend(p) { sfx("pick"); floatText("Su!", p.px + 8, p.py - 14, "#9f
 
 /* l'animale combatte con te */
 const PET_SKILL = { cane: "guardia", gatto: "fortuna", criceto: "mulo", coniglio: "cura", tartaruga: "scudo", pappagallo: "fiuto", lupo: "guardia", pinguino: "cura", coccodrillo: "guardia", leone: "guardia", gorilla: "mulo", panda: "cura", orso: "scudo", elefante: "mulo", giraffa: "fiuto", rinoceronte: "scudo", trex: "guardia", unicorno: "cura", idra: "guardia", cerbero: "scudo", minotauro: "mulo" };
-const SKILL_TEXT = { guardia: "Guardia: morde molto più forte", fortuna: "Fortuna: più soldi dai nemici", mulo: "Portatore: 10 posti in più nello zaino", cura: "Cura: ti guarisce piano piano", scudo: "Scudo: subisci meno danni", fiuto: "Fiuto: trova materiali e ti segna sulla mappa dove andare" };
+const SKILL_TEXT = { guardia: "Guardia: morde molto più forte", fortuna: "Fortuna: più soldi dai nemici", mulo: "Portatore: 10 posti in più nello zaino", cura: "Cura: ti guarisce piano piano", scudo: "Scudo: subisci meno danni", fiuto: "Fiuto: trova materiali e una freccia arancione ti porta dove va la storia" };
 const petSkill = k => { const a = activePet(); return !!a && PET_SKILL[a.k] === k; };
 const petNeed = l => Math.round(xpNeed(l) * 0.55), petPower = a => (3 + a.l * 1.9) * (1 + PETS[a.k].t * 0.22) * (PET_SKILL[a.k] === "guardia" ? 1.6 : 1) * (0.7 + 0.6 * a.a / 100) * (1 + 0.15 * rk("legame"));
 function petXp(n) { const a = activePet(); if (!a || a.l >= state.lv) return; a.x += n; while (a.l < state.lv && a.x >= petNeed(a.l)) { a.x -= petNeed(a.l); a.l++; say(a.n + " sale al livello " + a.l + "!"); sfx("friend"); } }
@@ -4657,12 +4657,44 @@ function stepHint(s) {
   if (s.w) { const m = npcMap(s.w), p = MAPS[m] ? (placeOf(m) === m ? MAPS[m].name : MAPS[m].name + ", " + placeName(m)) : ""; return (s.has ? s.o : "Parla con " + PEOPLE[s.w].name.replace(/^Il /, "il ").replace(/^Magister/, "il Magister") + " (" + p + ").") + (CREW[s.w] ? crewWorks() ? " Ci resta fino alle 17." : " Dalle 7 alle 17 è alla Cablotec." : "") + (s.has && stepState(s)[1] ? " " + stepState(s)[1] + "." : ""); }
   const t = stepState(s)[1]; return s.o + (t ? " (" + t + ")" : "") + (s.need && !(have(s.need[0]) >= s.need[1]) ? " I casoncelli li vende il FOUR KINGS." : "");
 }
-function storyTown() { const s = stepNow(); if (!s) return ""; const d = s.d || s.boss; if (d) return placeOf(dunOf(d).at[0]); if (s.w) return placeOf(npcMap(s.w)); if (s.pet) return "caravaggio"; if (s.home) return "treviglio"; if (s.gear) return "terno"; const h = myHomes()[0]; return (s.furn || s.rest || s.see || s.scene || s.rank || s.forged) && h ? HOMES[h].town : ""; }
+/* --- il fiuto: dove porta la storia, spiegato con una freccia --- */
+function fiutoGoal() {                                              // { m: mappa, x, y: punto (se noto), n: nome }
+  const s = stepNow(); if (!s) return null; const shop = (m, n) => { const q = POIS.find(z => z.id === m); return MAPS[m] ? { m, n } : { m: q.town, x: q.x, y: q.y, n }; }, h = myHomes()[0], a = activePet();
+  const den = id => { getMap(dunOf(id).at[0]); const q = gatePos[id]; return q ? { m: q.map, x: q.x, y: q.y, d: id, n: dunOf(id).name } : null; }, home = () => h ? { m: HOMES[h].town, x: HOMES[h].door, y: HOMES[h].y + HOMES[h].h - 1, h, n: "casa tua" } : shop("agenzia", "l'agenzia delle case");
+  const train = () => { const l = DUNS.filter(d => !d.beast && recLv(d) <= state.lv + 1); return den((l[l.length - 1] || DUNS[0]).id); };
+  if (s.tut) return { m: "verdello", n: "la piazza di Verdello", x: 35, y: 24 }; if (s.d || s.boss) return den(s.d || s.boss);
+  if (s.w) { const m = npcMap(s.w), p = m && MAPS[m].npcs.find(n => n[0] === s.w), at = s.at && s.at[0] === m ? [0, s.at[1], s.at[2]] : p; return m ? { m, w: s.w, x: at && at[1], y: at && at[2], n: PEOPLE[s.w].name } : null; }
+  if (s.pet && !a) return shop("animali", "il negozio di animali"); if (s.home) return shop("agenzia", "l'agenzia delle case"); if (s.gear || (s.wlv && !s.kill) || s.tier) return shop("smith_terno", "l'Armaiolo di Terno");
+  if (s.furn || s.rest || s.see || s.scene || s.rank || s.forged) return home(); if (s.kill || s.lv || s.petlv) return train(); return null;
+}
+const inHome = h => state.map === "h_" + h || state.map === "g_" + h;
+let fiutoWay = { k: "", t: 0, g: null, p: null };
+function hopFrom(from, to) {                                        // prossima mappa da prendere per arrivare a to
+  if (from === to) return ""; const seen = new Set([from]); let l = [[from, ""]];
+  while (l.length) { const n = []; for (const [m, first] of l) { if (m !== from && MAPS[m].indoor && !MAPS[m].dun) continue; for (const w of getMap(m).warps.values()) { if (!w || seen.has(w.map)) continue; seen.add(w.map); const f = first || w.map; if (w.map === to) return f; n.push([w.map, f]); } } l = n; } return "";
+}
+function pointIn(map, g, x, y) {                                    // punto da raggiungere dentro quella mappa: la meta o l'uscita giusta
+  if (map === g.m) { const p = g.w && map === state.map && npcs.find(n => n.id === g.w); return p ? [p.x, p.y] : Number.isFinite(g.x) ? [g.x, g.y] : null; }
+  const hop = hopFrom(map, g.m), W = MAPS[map].w; if (!hop) return null; let b = null; for (const [i, w] of getMap(map).warps) if (w.map === hop) { const X = i % W, Y = Math.floor(i / W), d = Math.abs(X - x) + Math.abs(Y - y); if (!b || d < b[2]) b = [X, Y, d]; } return b;
+}
+function fiuto() {                                                  // ricalcolato una volta al secondo
+  if (!petSkill("fiuto")) return null; const now = performance.now(), k = state.map + state.story.i + state.pet; if (fiutoWay.k === k && now - fiutoWay.t < 1000) return fiutoWay;
+  const g = fiutoGoal(), d = currentMap.def.dun; let p = null;
+  if (g) { if (g.h && inHome(g.h)) p = null; else if (d && g.d === d.id) { const L = dunLayout(d.id, d.f); p = L.next || L.boss; } else p = pointIn(state.map, g, state.x, state.y); }
+  return fiutoWay = { k, t: now, g, p };
+}
+function fiutoSay() { const f = fiuto(), a = activePet(); if (!f || !a) return; say(f.g ? a.n + " sente la strada: " + f.g.n + (placeOf(f.g.m) !== placeOf(state.map) ? ", " + MAPS[placeOf(f.g.m)].name : "") + "." : a.n + " non sente niente: guarda le Missioni."); }
+function drawFiuto(g, time) {                                       // freccia arancione attorno al giocatore
+  if (mode !== "world") return; const f = fiuto(); if (!f || !f.p || (bossFoe && bossFoe.st !== "idle")) return; const dx = f.p[0] * T - player.px, dy = f.p[1] * T - player.py, l = Math.hypot(dx, dy), b = REDUCED ? 0 : Math.sin(time * 5) * 1.5;
+  const X = player.px + 8, Y = player.py + 2; if (l < 30) { const x = f.p[0] * T + 8, y = f.p[1] * T - 20 + b; for (let i = 0; i < 6; i++) { P5(g, INK, x - 6 + i, y + i, 12 - i * 2, 2); } for (let i = 0; i < 5; i++) P5(g, i < 2 ? "#ffd08a" : "#ff8a2a", x - 5 + i, y + i, 10 - i * 2, 1); return; }
+  g.save(); g.translate(X + dx / l * (27 + b), Y + dy / l * (27 + b)); g.rotate(Math.atan2(dy, dx)); for (let i = 0; i < 8; i++) P5(g, INK, -5 + i, -7 + i, 2.5, 15 - i * 2); for (let i = 0; i < 6; i++) P5(g, i < 2 ? "#ffd08a" : "#ff8a2a", -4 + i, -5 + i, 1.5, 11 - i * 2); g.restore();
+}
+function storyTown() { const f = fiutoGoal(); return f ? placeOf(f.m) : ""; }
 function nextStep(s) {
   const talk = s.w && !s.has, pay = s.e || s.boss ? nice(runPay([1, 1, 3, 5, 7, 9, 12, 15, 18, 21, 25, 27, 30][s.c]) * (s.boss ? 0.5 : 0.2)) : 0; state.story = { i: state.story.i + 1, c: 0, r: 0 }; if (s.g && !owns(s.g)) gainGear(s.g); if (pay) give("eur", pay);
   gainXp(xpNeed(Math.min(state.lv, 29)) * (talk || s.scene ? 0.03 : s.boss ? 0.2 : 0.1), true);
   const n = stepNow(); if (n && n.c !== s.c) { notice = { text: "Capitolo " + n.c + ": " + CHAPTERS[n.c], t: -2 }; sfx("quest"); } else sfx("trade");
-  if (!talk && !s.scene) say("Storia: fatto!" + (pay ? " +" + pay + " €" : "")); if (n && !n.scene && !n.tut) say(stepHint(n)); saveGame(); pushMe(); if (n && (n.at || s.at)) enterNpcs(); if (n && n.tut && mode !== "title") tutorialFoe(); storyCheck();
+  if (!talk && !s.scene) say("Storia: fatto!" + (pay ? " +" + pay + " €" : "")); if (n && !n.scene && !n.tut) say(stepHint(n)); fiutoWay.k = ""; saveGame(); pushMe(); if (n && (n.at || s.at)) enterNpcs(); if (n && n.tut && mode !== "title") tutorialFoe(); storyCheck();
 }
 let checking = false;
 function storyCheck() {                                             // chiude gli obiettivi raggiunti (quelli con un dialogo aspettano il dialogo)
@@ -5050,7 +5082,7 @@ function drawWorld(g, time) {
   while (k < actors.length) actors[k++].draw();
   drawNight(g, camX, camY); drawLight(g, camX, camY, time);
   if (!currentMap.def.indoor && darkness() > 0) { g.globalAlpha = 0.7 * darkness(); for (const o of objects) if (o.board && o.px + o.sprite.width > camX && o.px < camX + VW && o.py + 30 > camY && o.py < camY + VH) g.drawImage(o.sprite, o.px, o.py); g.globalAlpha = 1; }
-  drawOver(g, time);
+  drawOver(g, time); drawFiuto(g, time);
   if (mode === "place" && place) drawPlace(g);
   for (const n of npcs) drawMark(g, n, time);
   for (const p of friends) drawPeerLabel(g, p, time);
@@ -5175,7 +5207,7 @@ function drawWorldMap() {
   order.slice(1).forEach((id, i) => seg(PLACES[order[i]], PLACES[id])); seg(PLACES.bonate, PLACES.bonatesopra);
   for (const id of all) {
     const [x, y] = PLACES[id], on = id === here, s = MAPS[id].name, w = textWidth(s) + 6;
-    if (petSkill("fiuto") && id === storyTown()) { const p = 9; blob(g, "#ff8a4a", x, y, p); blob(g, "#fff3c0", x, y, p - 2); }
+    if (petSkill("fiuto") && id === storyTown()) { blob(g, INK, x, y, 12); blob(g, "#ff8a2a", x, y, 11); blob(g, "#fff3c0", x, y, 7); }
     blob(g, INK, x, y, on ? 6 : 4); blob(g, on ? "#d8402f" : "#fff8e4", x, y, on ? 5 : 3);
     const left = id === "ghiaie" || id === "bonate" || id === "treviglio" || id === "caravaggio", lx = left ? x - w - 7 : Math.round(clamp(x - w / 2, 2, 218 - w)), ly = left ? y - 6 : y - 21;
     R(g, INK, lx, ly, w, 13); R(g, on ? "#ffe9a8" : "#fff8e4", lx + 1, ly + 1, w - 2, 11); drawText(g, s, lx + 3, ly + 3, INK);
@@ -5246,6 +5278,7 @@ function drawTownMap(id) {
     R(g, INK, x - 3, Math.min(ly + 13, y), 6, Math.abs(y - ly - 13)); blob(g, INK, x, y, 11); blob(g, col, x, y, 9); blob(g, "#fff8e4", x, y, 4); R(g, INK, lx - 3, ly - 3, w + 6, 30); R(g, col, lx, ly, w, 24); R(g, "#ffffff44", lx, ly, w, 2); g.save(); g.translate(lx + 7, ly + 5); g.scale(2, 2); drawText(g, t, 0, 0, ok ? "#ffffff" : "#d8d6de"); g.restore();
   }
   const people = (mapPeople ? sortedPeers() : []).filter(p => p.map === id).reverse().map(p => ({ x: p.x, y: p.y, look: p.look, name: p.name, live: isOnline(p) }));
+  const go = townGoal(id); if (go) { const [x, y] = at(go[0], go[1]), q = y > 60 ? 1 : -1; for (let i = 0; i < 24; i++) R(g, INK, x - 3 - i, y - q * (10 + i), 7 + i * 2, 2); R(g, INK, x - 9, y - q * (q > 0 ? 58 : 34) , 19, 26); for (let i = 3; i < 21; i++) R(g, i < 6 ? "#ffd08a" : "#ff8a2a", x + 1 - i, y - q * (11 + i), i * 2 - 1, 2); R(g, "#ff8a2a", x - 6, y - q * (q > 0 ? 55 : 32), 13, 24); }
   if (id === state.map) people.push({ x: state.x, y: state.y, look: myLook(), name: "Tu", live: true, me: true });
   for (const p of people) {
     const [x, y] = at(p.x, p.y), w = textWidth(p.name) * 2 + 12, lx = clamp(x - w / 2, 2, 658 - w), up = y > 62, ly = up ? y - 47 : y + 22;
@@ -5255,12 +5288,15 @@ function drawTownMap(id) {
     g.save(); g.translate(lx + 6, ly + 4); g.scale(2, 2); drawText(g, p.name, 0, 0, "#ffffff"); g.restore();
   }
 }
+function townGoal(id) {                                             // nel paese: la porta, la persona o l'uscita giusta
+  if (!petSkill("fiuto")) return null; const g = fiutoGoal(); if (!g || (id !== placeOf(state.map) && id !== placeOf(g.m))) return null; if (id === g.m && g.w && !Number.isFinite(g.x) && id !== state.map) return null; return pointIn(id, g, state.x, state.y);
+}
 function refreshMap() {
   const town = mapTown, peers = sortedPeers(), on = peers.filter(isOnline).length;
   $("worldMap").hidden = !!town; $("townMap").hidden = !town;
   if (town) drawTownMap(town); else drawWorldMap();
   $("menuTitle").textContent = town ? MAPS[town].name : mapPeople ? "Online" : TITLES.map;
-  $("mapHint").textContent = mapPeople ? (town ? "" : "Tocca un nome o un paese per vedere dov'è.") : !town ? "Tocca un paese per vederlo da vicino. I quadratini sono i luoghi pericolosi: verde facile, giallo impegnativo, rosso quasi impossibile, grigio scuro ancora chiuso." + (petSkill("fiuto") ? " Il cerchio arancione è dove ti porta la storia: il tuo animale la sente." : "") : town === state.map ? "I puntini gialli sono i personaggi del gioco." : "";
+  $("mapHint").textContent = mapPeople ? (town ? "" : "Tocca un nome o un paese per vedere dov'è.") : !town ? "Tocca un paese per vederlo da vicino. I quadratini sono i luoghi pericolosi: verde facile, giallo impegnativo, rosso quasi impossibile, grigio scuro ancora chiuso." + (petSkill("fiuto") ? (fiutoGoal() ? ` ${activePet().n} sente la strada: ${fiutoGoal().n}, ${MAPS[storyTown()].name}. È il cerchio arancione.` : ` ${activePet().n} non sente niente: guarda le Missioni.`) : "") : (town === state.map ? "I puntini gialli sono i personaggi del gioco." : "") + (townGoal(town) ? " La freccia arancione è la strada che sente il tuo animale." : "");
   $("mapSwap").textContent = town ? mapPeople ? "Torna a tutti" : "Torna alla provincia" : "Dove sono io: " + MAPS[state.map].name;
   $("mapBack").textContent = viewDirect ? "Chiudi" : "Indietro";
   $("mapCount").hidden = $("mapList").hidden = !mapPeople && !town;
@@ -5626,7 +5662,7 @@ function drawPetshop() {
 function drawPets() {
   const a = activePet();
   $("petNameBox").hidden = !a; if (a && document.activeElement !== $("petName")) $("petName").value = a.n;
-  fillList("myPets", state.pets.map((p, i) => petRow(p.k, p.n, `${PETS[p.k].name}, livello ${p.l}, affetto ${Math.round(p.a)}. ${SKILL_TEXT[PET_SKILL[p.k]]}.` + (i === state.pet ? " Ti segue." : ""), [["Cibo", () => { const f = bagIds().filter(q => ITEMS[q].food).sort((x, y) => ITEMS[x].food - ITEMS[y].food)[0]; if (!f || p.a >= 100) { setMsg(f ? p.n + " è felicissimo così." : "Non hai niente da dargli da mangiare.", false); return; } take(f, 1); p.a = Math.min(100, p.a + 12); sfx("eat"); saveGame(); storyCheck(); drawPets(); setMsg(`${p.n} mangia: ${ITEMS[f].name}. Affetto ${Math.round(p.a)}.`, true); }], [i === state.pet ? "Riposa" : "Porta con te", () => { state.pet = i === state.pet ? -1 : i; petReset(); if (state.pet >= 0) petCall(p.k); saveGame(); pushMe(); drawPets(); }]])), "Non hai ancora animali. Il negozio è a Caravaggio, a ovest della strada principale.");
+  fillList("myPets", state.pets.map((p, i) => petRow(p.k, p.n, `${PETS[p.k].name}, livello ${p.l}, affetto ${Math.round(p.a)}. ${SKILL_TEXT[PET_SKILL[p.k]]}.` + (i === state.pet ? " Ti segue." : ""), [["Cibo", () => { const f = bagIds().filter(q => ITEMS[q].food).sort((x, y) => ITEMS[x].food - ITEMS[y].food)[0]; if (!f || p.a >= 100) { setMsg(f ? p.n + " è felicissimo così." : "Non hai niente da dargli da mangiare.", false); return; } take(f, 1); p.a = Math.min(100, p.a + 12); sfx("eat"); saveGame(); storyCheck(); drawPets(); setMsg(`${p.n} mangia: ${ITEMS[f].name}. Affetto ${Math.round(p.a)}.`, true); }], [i === state.pet ? "Riposa" : "Porta con te", () => { state.pet = i === state.pet ? -1 : i; petReset(); if (state.pet >= 0) { petCall(p.k); fiutoSay(); } saveGame(); pushMe(); drawPets(); }]])), "Non hai ancora animali. Il negozio è a Caravaggio, a ovest della strada principale.");
 }
 function savePetName() { const a = activePet(), n = cleanName($("petName").value); if (!a) return; if (!n) { setMsg("Scrivi un nome.", false); return; } a.n = n; saveGame(); pushMe(); drawPets(); setMsg("Ora si chiama " + n + ".", true); }
 function petCall(k) { if (k === "cane" || k === "lupo") sfx("bark"); else sfx("pet", clamp(900 - PETS[k].d.w * PETS[k].d.h * 4.5, 110, 900)); }
