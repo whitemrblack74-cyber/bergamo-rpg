@@ -4180,9 +4180,20 @@ function makeFoe(k, L, x, y, B, el = 0, mul = 1) {
   return { id: nextFid++, k: B && (B.big || B.look) || k, src: k, F, L, B, el, px: x * T, py: y * T, hx: x * T, hy: y * T, hp, max: hp, at: foeAt(L) * F.at * (B ? 1.25 : 1) * (B && B.m ? 0.8 : 1) * (el ? 1.3 : 1), v: F.v * (B ? 1.15 : 1 + Math.random() * 0.2) * (el === 1 ? 1.45 : 1), dir: "down", st: "idle", t: Math.random() * 2, vx: 0, vy: 0, hurt: 0, walk: 0, cd: 1 + Math.random(), s: B ? B.s : el ? 1.35 : 1, n: 0, stun: 0, slow: 0, fear: 0, burn: 0, bt: 0, bd: 0 };
 }
 const foeName = f => f.B ? f.B.n : f.F.n + (f.el ? " " + ELITE[f.el][0] : ""), diffLv = f => f.L + (f.B ? f.B.m ? 1 : 2 : f.el ? 1.5 : 0);
-function clearFight() { collectDrops(); if (room.last && room.host === myId() && inWorld() && room.map !== state.map && ![...net.peers.values()].some(p => p.map === room.map && isOnline(p))) api(state.me.world, roomPath(), "DELETE").catch(() => {}); foes = []; shots = []; rings = []; zones = []; traps = []; bolts = []; bossFoe = null; floorFoes = 0; tut = null; }
+/* Il giro in corso: chi hai già battuto in un piano resta battuto finché non esci dal luogo (o non muori) */
+let giro = { id: "", fl: {} };
+function keepFloor() {
+  const d = MAPS[room.map] && MAPS[room.map].dun; if (!d || room.wait || d.id !== giro.id || !room.host) return;
+  giro.fl[d.f] = { l: foes.filter(f => !f.minion && f.hp > 0), n: floorFoes, s: floorSeed, z: room.size, i: nextFid };
+}
+function backFloor(d, n) {
+  const g = giro.id === d.id && giro.fl[d.f]; if (!g) return false; const h = (1 + 0.6 * (n - 1)) / (1 + 0.6 * (g.z - 1)), a = (1 + 0.1 * (n - 1)) / (1 + 0.1 * (g.z - 1));
+  foes = g.l.map(f => ({ ...f, px: f.hx, py: f.hy, max: f.max * h, hp: f.max * h, at: f.at * a, st: "idle", t: Math.random() * 2, vx: 0, vy: 0, kt: 0, stun: 0, slow: 0, fear: 0, burn: 0, hurt: 0, pend: 0, snapHp: 0, tx: undefined, ty: undefined }));
+  floorFoes = g.n; floorSeed = g.s; nextFid = g.i; bossFoe = foes.find(f => f.B) || null; return true;
+}
+function clearFight() { keepFloor(); collectDrops(); if (room.last && room.host === myId() && inWorld() && room.map !== state.map && ![...net.peers.values()].some(p => p.map === room.map && isOnline(p))) api(state.me.world, roomPath(), "DELETE").catch(() => {}); foes = []; shots = []; rings = []; zones = []; traps = []; bolts = []; bossFoe = null; floorFoes = 0; tut = null; }
 function spawnFoes() {
-  clearFight(); const d = currentMap.def.dun; room = newRoom(); if (!d || d.id !== state.clear) state.clear = ""; if (!d) { tutorialFoe(); return; }
+  clearFight(); const d = currentMap.def.dun; room = newRoom(); if (!d || d.id !== state.clear) state.clear = ""; if ((d ? d.id : "") !== giro.id) giro = { id: d ? d.id : "", fl: {} }; if (!d) { tutorialFoe(); return; }
   const D = dunOf(d.id); state.dun[d.id] = Math.max(state.dun[d.id] || 1, d.f); dirty = true;
   if (mates().length) { room.wait = 0.01; return; }                 // c'è già qualcuno: aspetto i suoi nemici
   fillFloor();
@@ -4190,15 +4201,32 @@ function spawnFoes() {
 function fillFloor() {
   const d = currentMap.def.dun; if (!d) return; const D = dunOf(d.id), L = dunLayout(d.id, d.f), lv = floorLv(D, d.f), n = 1 + mates().length, mul = 1 + 0.6 * (n - 1), up = 1 + 0.1 * (n - 1);
   foes = []; nextFid = 1; floorSeed = Math.floor(Math.random() * 1e6) + 1; room.host = myId(); room.wait = 0; room.size = n; let el = 0;
+  if (state.clear !== d.id && backFloor(d, n)) return;
   if (state.clear === d.id) return;                                 // capo già battuto in questo giro: piani vuoti finché non esci
   const pick = () => { const c = D.foes.filter(k => FOES[k].mag), p = D.foes.filter(k => !FOES[k].mag); return c.length && Math.random() < 0.26 ? c[Math.floor(Math.random() * c.length)] : p[Math.floor(Math.random() * p.length)]; };
   const spots = L.foes.concat(L.foes.filter((_, i) => i % 10 < n - 1).map(([x, y]) => [x, y]));
   spots.forEach(([x, y], i) => { if (solid[idx(x, y)] || Math.abs(x - state.x) + Math.abs(y - state.y) <= 6) return; const e = el < 2 && (d.f > 1 || D.lv > 1) && Math.random() < 0.07 ? 1 + Math.floor(Math.random() * 5) : 0; if (e) el++; const f = makeFoe(pick(), Math.max(1, Math.round((lv + Math.random() * 0.8 - 0.3) * 10) / 10), x, y, null, e, mul); f.at *= up; foes.push(f); });
   floorFoes = foes.length;
-  const M = midOf(D, d.f); if (M && L.next) { const [x, y] = midSpot(L), f = makeFoe("", recLv(D) + 1, x, y, M, 0, mul); f.at *= up; bossFoe = f; foes.push(f); }
+  const M = midOf(D, d.f); const ms = M && L.next && midSpot(L); if (ms && Math.abs(ms[0] - state.x) + Math.abs(ms[1] - state.y) > 6) { const [x, y] = ms, f = makeFoe("", recLv(D) + 1, x, y, M, 0, mul); f.at *= up; bossFoe = f; foes.push(f); }
   if (L.boss) { const f = makeFoe(D.boss.k, D.lv === 1 ? 3 : recLv(D) + 2, L.boss[0], L.boss[1], D.boss, 0, mul); f.at *= up; bossFoe = f; foes.push(f); bossHello(D); }
 }
 function midSpot(L) { let b = null; for (const [x, y] of L.cells) { if (solid[idx(x, y)] || warps.has(idx(x, y))) continue; const d = Math.abs(x - L.next[0]) + Math.abs(y - L.next[1] - 3); if (!b || d < b[2]) b = [x, y, d]; } return b; }
+/* Battuto il capo, si apre un varco che riporta fuori */
+let varcoArm = false;
+function varco() {
+  const d = currentMap.def.dun; if (!d || state.clear !== d.id || d.f !== dunOf(d.id).fl || foes.length) return null; const L = dunLayout(d.id, d.f); if (L.varco) return L.varco;
+  let b = null; for (const [x, y] of L.cells) { if (solid[idx(x, y)] || warps.has(idx(x, y))) continue; const q = Math.abs(x - 14) + Math.abs(y - 9); if (!b || q < b[2]) b = [x, y, q]; } return L.varco = b;
+}
+function varcoTick() {
+  const v = varco(); if (!v) { varcoArm = false; return; } const l = Math.hypot(player.px - v[0] * T, player.py - v[1] * T); if (l > 26) varcoArm = true; if (l > 9 || !varcoArm || pendingTalk || mode !== "world") return;
+  varcoArm = false; const q = gatePos[currentMap.def.dun.id]; sfx("cast"); saveGame(); travel({ map: q.map, x: q.x, y: q.y + 1, dir: "down" });
+}
+function drawVarco(g, time) {
+  const v = varco(); if (!v) return; const x = v[0] * T + 8, y = v[1] * T + 10, t = REDUCED ? 0 : time;
+  g.globalAlpha = 0.25; blob(g, "#6fd8ff", x, y, 17, 10); g.globalAlpha = 1; blob(g, INK, x, y, 13, 8); blob(g, "#2f6fd0", x, y, 12, 7); blob(g, "#58c4f4", x, y, 9, 5); blob(g, "#e4fbff", x, y, 4 + Math.round(Math.sin(t * 4)), 2);
+  for (let i = 0; i < 10; i++) { const a = t * 2 + i * 0.63, k = (t * 0.7 + i * 0.37) % 1; g.globalAlpha = 1 - k; P5(g, i % 3 ? "#8fe4ff" : "#ffffff", x + Math.cos(a) * 11, y + Math.sin(a) * 6 - k * 20, 1.5, 2.5); } g.globalAlpha = 1;
+  const s = "Uscita", w = textWidth(s); g.globalAlpha = 0.75; R(g, "#14101e", x - w / 2 - 3, y - 36, w + 6, 11); g.globalAlpha = 1; drawText(g, s, Math.round(x - w / 2), y - 34, "#8fe4ff");
+}
 function midHello() { const f = bossFoe; if (!f || !f.B || !f.B.mid || f.st === "idle" || f.hp <= 0 || !foes.includes(f)) return; const k = "v_" + f.B.big; if (!state.flags[k]) { state.flags[k] = true; pendingTalk = { who: f.B.n, lines: f.B.say }; } }
 function bossHello(D) { if (!state.flags["v_" + D.id]) { state.flags["v_" + D.id] = true; pendingTalk = { who: D.boss.n, lines: D.boss.say }; } }
 let pendingTalk = null;
@@ -4312,13 +4340,13 @@ function collectDrops() { for (const o of drops) takeDrop(o); drops = []; }   //
 function midDown(D, f, r, purse) {                                   // guardiano di metà strada: apre la scala
   const k = "m_" + D.id, first = !state.flags[k]; state.flags[k] = true; foes = foes.filter(o => !o.minion); sfx("quest"); flash = 0.6; zones = [];
   const e = Math.round(runPay(recLv(D)) * (first ? 0.2 : 0.06) * purse); give("eur", e); floatText("+" + e + "€", f.px + 8, f.py - 8, "#ffe27a"); if (first || r() < 0.3) dropLoot(f, Math.floor(r() * 2e9), Math.min(LV_MAX, f.L), 1); drops.push({ x: f.px, y: f.py + 12, mat: D.mat, q: 1, t: 0 });
-  if (first) pendingTalk = { who: f.B.n, lines: f.B.end }; else say(f.B.n + " battuto di nuovo."); saveGame();
+  if (first) pendingTalk = { who: f.B.n, lines: f.B.end }; else say("Hai battuto di nuovo " + f.B.n + "."); saveGame();
 }
 function bossDown(D, f, r, purse) {
   foes = []; shots = []; zones = []; sfx("quest"); flash = 0.8; const first = !state.flags["b_" + D.id], run = Math.min(1, 0.3 + 0.7 * (state.runk[D.id] || 0) / Math.max(1, dunTotal(D) * 0.5)); state.flags["b_" + D.id] = true; state.runk[D.id] = 0; state.clear = D.id;
   const e = Math.round(runPay(recLv(D)) * (D.beast ? 0.4 : 0.35) * (first ? 2 : run) * purse); give("eur", e); floatText("+" + e + "€", f.px + 8, f.py - 8, "#ffe27a"); if (first || r() < 0.6) dropLoot(f, Math.floor(r() * 2e9), Math.min(LV_MAX, f.L), 2);
   if (first) { if (D.beast) state.flags["sblocca_" + D.beast] = true; if (D.loot) gainGear(D.loot); give(D.mat, 4);
-    pendingTalk = { who: D.boss.n, lines: D.boss.end, then: () => { say(D.beast ? PETS[D.beast].name + " sbloccato!" : "Trofeo per casa tua: lo trovi in Arreda."); storyCheck(); if (elWaiting() && mode === "world") openView("skills", () => { skTab = "el"; }); } }; } else say(D.boss.n + " battuto di nuovo.");
+    pendingTalk = { who: D.boss.n, lines: D.boss.end, then: () => { say(D.beast ? PETS[D.beast].name + " sbloccato!" : "Trofeo per casa tua: lo trovi in Arreda."); say("Si è aperto un varco: ti riporta fuori."); storyCheck(); if (elWaiting() && mode === "world") openView("skills", () => { skTab = "el"; }); } }; } else { say("Hai battuto di nuovo " + D.boss.n + "."); say("Si è aperto un varco: ti riporta fuori."); }
   saveGame();
 }
 /* --- mosse dei nemici (le decide solo chi guida la stanza) --- */
@@ -4394,7 +4422,7 @@ function updateFight(dt) {
   cool = Math.max(0, cool - dt); player.dcd = Math.max(0, (player.dcd || 0) - dt); player.spin = Math.max(0, (player.spin || 0) - dt); healCd = Math.max(0, healCd - dt); slowMe = Math.max(0, slowMe - dt); fury = Math.max(0, fury - dt); shield.t = Math.max(0, shield.t - dt); for (const k in skillCd) skillCd[k] = Math.max(0, skillCd[k] - dt);
   if ((stamWait -= dt) <= 0) stam = Math.min(maxStam(), stam + 45 * (1 + 0.15 * rk("fiato")) * dt);
   const s = player.swing; if (s) { s.t -= dt; if (!s.far) { const r = weapon().r; for (const f of [...foes]) if (!s.hit.has(f)) { const a = f.px - player.px, b = f.py - player.py, d = Math.hypot(a, b) || 1; if (d - ((f.F.big ? BODY : f.s) - 1) * 10 < r + 6 && (d < 14 || (a * s.x + b * s.y) / d > 0.1)) { s.hit.add(f); strike(f, 1, a / d, b / d); } } } if (s.t <= 0) player.swing = null; } else if (input.b && cool <= 0 && foes.length) attack();
-  simFight(dt); if (mode !== "world") return; midHello();
+  simFight(dt); if (mode !== "world") return; midHello(); varcoTick(); if (mode !== "world") return;
   for (const o of drops) { o.t += dt; if (o.t > 0.4 && Math.hypot(player.px + 8 - o.x, player.py + 10 - o.y) < 14) { o.gone = 1; takeDrop(o); } } drops = drops.filter(o => !o.gone);
   if (petSkill("cura") && state.hp < maxHp() && (healTick += dt) > (foes.length ? 12 : 20)) { healTick = 0; healMe(1); }
   if (tut) tutorialTick(); if (pendingTalk && mode === "world") { const p = pendingTalk; pendingTalk = null; openDialog(p.who, p.lines, p.then); }
@@ -4515,6 +4543,7 @@ function drawShot(g, o, time) {
 }
 const ZC = { slam: ["#ff5a3a", "#ff3a2a"], fuoco: ["#ff8a3a", "#ff5a1a"], fulmine: ["#fff27a", "#ffd21a"], curse: ["#b07af0", "#8a4ad8"] };
 function drawUnder(g, time) {
+  drawVarco(g, time);
   for (const z of zones) { const k = 1 - z.t / z.d, [a, b] = ZC[z.k] || ZC.slam; g.globalAlpha = 0.28; blob(g, a, z.x, z.y, Math.round(z.r), Math.round(z.r * 0.78)); g.globalAlpha = 0.5; blob(g, b, z.x, z.y, Math.round(z.r * k), Math.round(z.r * 0.78 * k)); g.globalAlpha = 1; }
   for (const r of rings) if (r.r) { const k = 1 - r.t / r.d; g.globalAlpha = 0.5 * (r.t / r.d); blob(g, r.c, r.x, r.y, Math.round(r.r * (0.6 + 0.4 * k)), Math.round(r.r * 0.78 * (0.6 + 0.4 * k))); g.globalAlpha = 1; } else if (r.ghost) { g.globalAlpha = 0.35 * r.t / r.d; g.drawImage(tinted(charSprite(myLook(), r.dir, 0, eqCode()), r.c), snap(r.x) - 4, snap(r.y) - 14); g.globalAlpha = 1; }
   for (const p of traps) { blob(g, INK, p.x, p.y, 6, 4); blob(g, "#8d96a8", p.x, p.y, 5, 3); blob(g, "#3a3f4a", p.x, p.y, 3, 2); for (let i = -4; i < 6; i += 3) P5(g, "#e3ebf5", p.x + i, p.y - 3, 1, 2); }
@@ -4680,7 +4709,7 @@ function pointIn(map, g, x, y) {                                    // punto da 
 function fiuto() {                                                  // ricalcolato una volta al secondo
   if (!petSkill("fiuto")) return null; const now = performance.now(), k = state.map + state.story.i + state.pet; if (fiutoWay.k === k && now - fiutoWay.t < 1000) return fiutoWay;
   const g = fiutoGoal(), d = currentMap.def.dun; let p = null;
-  if (g) { if (g.h && inHome(g.h)) p = null; else if (d && g.d === d.id) { const L = dunLayout(d.id, d.f); p = L.next || L.boss; } else p = pointIn(state.map, g, state.x, state.y); }
+  if (varco()) p = varco(); else if (g) { if (g.h && inHome(g.h)) p = null; else if (d && g.d === d.id) { const L = dunLayout(d.id, d.f); p = L.next || L.boss; } else p = pointIn(state.map, g, state.x, state.y); }
   return fiutoWay = { k, t: now, g, p };
 }
 function fiutoSay() { const f = fiuto(), a = activePet(); if (!f || !a) return; say(f.g ? a.n + " sente la strada: " + f.g.n + (placeOf(f.g.m) !== placeOf(state.map) ? ", " + MAPS[placeOf(f.g.m)].name : "") + "." : a.n + " non sente niente: guarda le Missioni."); }
