@@ -407,9 +407,15 @@
         <canvas id="townMap" width="660" height="500" role="img" aria-label="Paese visto dall'alto" hidden></canvas>
         <p id="mapHint"></p>
         <button class="mbtn" type="button" data-act="mapSwap" id="mapSwap"></button>
+        <button class="mbtn" type="button" id="btnRank" hidden>Classifica della Torre infinita</button>
         <h3 id="mapCount"></h3>
         <ul id="mapList"></ul>
         <button class="mbtn main" type="button" data-act="mapBack" id="mapBack">Indietro</button>
+      </div>
+
+      <div data-view="rank" hidden>
+        <p id="rankInfo"></p><ul id="rankList" class="rows"></ul>
+        <button class="mbtn main" type="button" id="rankBack">Torna agli amici</button>
       </div>
 
       <div data-view="friend" hidden>
@@ -1358,19 +1364,23 @@ function paintGround(def) {
       R(g, "#5c4432", px + 1, py + 2, 14, 3); R(g, "#5c4432", px + 1, py + 10, 14, 3);
       for (const rx of [3, 11]) { R(g, "#565b66", px + rx, py, 2, T); R(g, "#c3c9d2", px + rx, py, 1, T); }
     } else if (t === G.WATER) {
-      R(g, "#4b93c4", px, py, T, T);
+      if (def.dun) { const M = dunLook(def.dun.id, def.dun.f), c = M.liq; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const n = smooth((x * 4 + i) / 4, (y * 4 + j) / 4, 64); P5(g, shade(c, n < 0.35 ? 0.62 : n < 0.6 ? 0.8 : n < 0.8 ? 1 : 1.3), px + i * 4, py + j * 4, 4, 4); } const e = "#0d0a14"; if (at(x, y - 1) !== G.WATER) { P5(g, e, px, py, 16, 1.5); P5(g, shade(c, 1.45), px, py + 1.5, 16, 0.5); } if (at(x, y + 1) !== G.WATER) P5(g, e, px, py + 15, 16, 1); if (at(x - 1, y) !== G.WATER) P5(g, e, px, py, 1, 16); if (at(x + 1, y) !== G.WATER) P5(g, e, px + 15, py, 1, 16); }
+      else R(g, "#4b93c4", px, py, T, T);
     } else if (t === G.BRIDGE) {
       R(g, "#a87848", px, py, T, T);
       for (let i = 0; i < T; i += 4) R(g, "#7d5530", px, py + i + 3, T, 1);
       if (x === 12) R(g, "#5f3f22", px, py - 1, 2, 18);
       if (x === 13) R(g, "#5f3f22", px + 14, py - 1, 2, 18);
     } else if (t === G.FLOOR) {
-      const F = (def.theme && THEMES[def.theme][0]) || FLOORS[def.paint ? def.paint()[0] : 0] || ["#6a6170", "#645b6a", "#574f5d"]; const wood = def.paint && def.paint()[0] === 1; if (wood) for (let j = 0; j < 4; j++) { const n = noise(Math.floor((x + (j % 2) * 0.5 + y * 0.3)), y * 4 + j, 9); P5(g, shade(F[0], 0.9 + n * 0.18), px, py + j * 4, 16, 3.5); P5(g, F[2], px, py + j * 4 + 3.5, 16, 0.5); P5(g, F[2], px + (j * 5 + x * 7 + y * 3) % 16, py + j * 4, 0.5, 4); P5(g, shade(F[0], 0.8), px + noise(x, j, 4) * 10, py + j * 4 + 1.5, 4, 0.5); }
+      const F = (def.theme && def.dun && dunLook(def.dun.id, def.dun.f).F) || (def.theme && THEMES[def.theme][0]) || FLOORS[def.paint ? def.paint()[0] : 0] || ["#6a6170", "#645b6a", "#574f5d"]; const fk = def.dun ? dunLook(def.dun.id, def.dun.f).fl : 0, wood = (def.paint && def.paint()[0] === 1) || fk === 1; if (wood) for (let j = 0; j < 4; j++) { const n = noise(Math.floor((x + (j % 2) * 0.5 + y * 0.3)), y * 4 + j, 9); P5(g, shade(F[0], 0.9 + n * 0.18), px, py + j * 4, 16, 3.5); P5(g, F[2], px, py + j * 4 + 3.5, 16, 0.5); P5(g, F[2], px + (j * 5 + x * 7 + y * 3) % 16, py + j * 4, 0.5, 4); P5(g, shade(F[0], 0.8), px + noise(x, j, 4) * 10, py + j * 4 + 1.5, 4, 0.5); }
+      else if (fk === 2) { R(g, F[2], px, py, T, T); for (const [a, b, w, h] of [[0, 0, 6, 5], [6.5, 0, 9, 6], [0, 5.5, 5, 6], [5.5, 6.5, 5, 5], [11, 6.5, 4.5, 4], [0, 12, 8, 3.5], [8.5, 12, 7, 3.5]]) { const c = shade(F[0], 0.88 + noise(x * 9 + a, y * 9 + b, 6) * 0.3); P5(g, c, px + a, py + b, w, h); P5(g, "#ffffff18", px + a, py + b, w, 0.5); } }
+      else if (fk === 3) { const X = x & 1, Y = y & 1, c = shade(((x >> 1) + (y >> 1)) % 2 ? F[0] : F[1], 0.96 + noise(x >> 1, y >> 1, 7) * 0.12); R(g, c, px, py, T, T); if (!X) P5(g, F[2], px, py, 0.5, 16); if (!Y) P5(g, F[2], px, py, 16, 0.5); if (!X) P5(g, "#ffffff1c", px + 0.5, py, 0.5, 16); if (!Y) P5(g, "#ffffff1c", px, py + 0.5, 16, 0.5); if (X !== Y && noise(x, y, 8) < 0.12) for (let i = 0; i < 7; i++) P5(g, F[2], px + 3 + i, py + 4 + (i * 5 % 4), 1, 0.5); if (!X && !Y) P5(g, F[2], px, py, 2, 2); }
+      else if (fk === 4) { for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const n = smooth((x * 4 + i) / 7, (y * 4 + j) / 7, 62) * 0.8 + noise(x * 4 + i, y * 4 + j, 63) * 0.2; P5(g, shade(n < 0.42 ? F[2] : n < 0.6 ? F[1] : F[0], n > 0.72 ? 1.1 : 1), px + i * 4, py + j * 4, 4, 4); } for (let i = 0; i < 3; i++) P5(g, shade(F[2], 0.85), px + noise(x, y, i) * 13, py + noise(x, y, i + 5) * 13, 1.5, 1); }
       else { const c = (x + y) % 2 ? F[0] : F[1]; R(g, F[2], px, py, T, T); P5(g, c, px, py, 15.5, 15.5); P5(g, shade(c, 1.1), px, py, 15.5, 0.5); P5(g, shade(c, 1.1), px, py, 0.5, 15.5); for (let i = 0; i < 3; i++) P5(g, shade(c, 0.95), px + 1 + Math.floor(noise(x, y, i) * 24) / 2, py + 1 + Math.floor(noise(x, y, i + 5) * 26) / 2, 2, 0.5); }
       if (y === 2 || (def.theme && at(x, y - 1) === G.WALL)) R(g, "#0000003a", px, py, T, 4);
     } else if (t === G.WALL) {
       R(g, "#2a2440", px, py, T, T);
-      if (def.theme) { paintRock(g, px, py, x, y, THEMES[def.theme][1], at(x, y + 1) === G.FLOOR, (a, b) => at(a, b) === G.FLOOR); continue; }
+      if (def.theme) { paintRock(g, px, py, x, y, (def.dun && dunLook(def.dun.id, def.dun.f).W) || THEMES[def.theme][1], at(x, y + 1) === G.FLOOR, (a, b) => at(a, b) === G.FLOOR); continue; }
       if (y < 2 && x > 0 && x < MAP_W - 1) { const Q = PAPERS[def.paint ? def.paint()[1] : 0] || ["#4a4352", "#3b3542", "#2a2530"]; R(g, Q[0], px, py, T, T); if (y === 0) R(g, "#8a5a3e", px, py, T, 3); else { R(g, Q[1], px, py + 10, T, 6); R(g, Q[2], px, py + 10, T, 1); } }
     } else if (t === G.MAT) {
       R(g, "#a8322a", px, py, T, T); R(g, "#e8c15a", px + 1, py + 2, 14, 1); R(g, "#e8c15a", px + 1, py + 12, 14, 1); R(g, "#1d120f", px, py + 14, T, 2);
@@ -2205,7 +2215,7 @@ function drawHud(g, time) {                                         // cuori, po
   const low = state.hp <= 4 && blink;
   for (let i = 0; i < maxHp() / 2; i++) HEART.forEach((row, j) => { for (let k = 0; k < 7; k++) if (row[k] === "1") R(g, state.hp >= i * 2 + (k < 4 ? 1 : 2) ? low ? "#ffb0a4" : j < 2 && k < 3 ? "#ff8a7a" : "#ee4a3c" : "#4a4458", x + i % 5 * 9 + k, y + 1 + j + Math.floor(i / 5) * 7); });
   const bar = (ic, v, max, col, n, warn) => { const yy = y + h + 2 + n * 8, q = clamp(v / max, 0, 1), c = warn && q < 0.2 && blink ? "#ffffff" : col; BAR_IC[ic].forEach((row, j) => { for (let k = 0; k < 7; k++) if (row[k] === "1") R(g, c, x + k, yy + j); }); P5(g, "#0b0912", x + 10, yy + 1, 35, 4); P5(g, c, x + 10.5, yy + 1.5, 34 * q, 3); P5(g, "#ffffff66", x + 10.5, yy + 1.5, 34 * q, 0.5); };
-  bar("stam", stam, maxStam(), "#58d868", 0); bar("food", state.food, 100, "#e9a23b", 1, true); bar("water", state.water, 100, "#58b8ea", 2, true); bar("xp", state.lv >= LV_MAX ? 1 : state.xp, state.lv >= LV_MAX ? 1 : xpNeed(state.lv), "#b48aff", 3);
+  bar("stam", stam, maxStam(), "#58d868", 0); bar("food", state.food, 100, "#e9a23b", 1, true); bar("water", state.water, 100, "#58b8ea", 2, true); bar("xp", state.lv >= LV_MAX ? state.ms.x : state.xp, state.lv >= LV_MAX ? msNeed(state.ms.l) : xpNeed(state.lv), "#b48aff", 3);
   const c = clockText(); drawText(g, c, x, y + h + 35, isNight() ? "#a9bdf2" : "#fff8e4");
 }
 function centerText(g, s, y, color) { drawText(g, s, Math.floor((UW - textWidth(s)) / 2), y, color); }
@@ -2307,7 +2317,7 @@ const newState = () => ({
   bed: { map: "base", x: 8, y: 9 }, clock: 180000, got: [], out: {}, homes: {}, pets: [], pet: -1,
   quests: {}, biz: { sold: 0, bought: 0 }, job: null, jobs: [], dug: [],
   lv: 1, xp: 0, gear: {}, eq: {}, story: { i: 0, c: 0, r: 0 }, dun: {}, rest: 0, orto: 0, nanna: 0, kills: 0, bounty: null,
-  sk: {}, slot: ["", ""], el: "", elp: [], rito: -1, loot: {}, runk: {}, qs: {}, clear: "", me: null       // me = profilo per giocare con gli amici
+  ms: { l: 0, x: 0, c: 0, p: {} }, sk: {}, slot: ["", ""], el: "", elp: [], rito: -1, loot: {}, runk: {}, qs: {}, clear: "", me: null       // me = profilo per giocare con gli amici
 });
 let state = newState();
 let hasSave = false, dirty = false, saveTimer = 0, storageOk = true;
@@ -2335,12 +2345,13 @@ function sanitizeSave(raw) {
   s.stats = { steps: int(st.steps), encounters: int(st.encounters), time: Number.isFinite(st.time) ? Math.max(0, st.time) : 0, deaths: int(st.deaths) };
   const num = (v, lo, hi, def) => Number.isFinite(v) ? clamp(v, lo, hi) : def;
   s.lv = Math.round(num(raw.lv, 1, LV_MAX, 1)); s.xp = int(raw.xp); s.kills = int(raw.kills); s.rest = num(raw.rest, 0, 1200, 0); s.orto = int(raw.orto); s.nanna = int(raw.nanna);
+  if (raw.ms && typeof raw.ms === "object" && s.lv >= LV_MAX) { s.ms = { l: Math.min(999, int(raw.ms.l)), x: int(raw.ms.x), c: Math.min(9999, int(raw.ms.c)), p: {} }; let n = s.ms.l; for (const k in MAESTRO) { const v = Math.min(n, MAESTRO[k].max, int(raw.ms.p && raw.ms.p[k])); if (v) { s.ms.p[k] = v; n -= v; } } }
   if (raw.loot && typeof raw.loot === "object") for (const k of Object.keys(raw.loot).slice(0, LOOT_MAX + 5)) if (makeLoot(k, raw.loot[k])) s.loot[k] = [GEAR[k].lv, GEAR[k].q, GEAR[k].aff.map(a => a.join("")).join(".")];
   if (raw.sk && typeof raw.sk === "object") { let n = 0; for (const k of Object.keys(SKILLS)) { const v = clamp(int(raw.sk[k]), 0, 3); if (v && n + v <= s.lv) { s.sk[k] = v; n += v; } } }
   if (Array.isArray(raw.slot)) s.slot = [0, 1].map(i => has(SKILLS, raw.slot[i]) && SKILLS[raw.slot[i]].a && s.sk[raw.slot[i]] ? raw.slot[i] : "");
   if (has(ELEM, raw.el)) { s.el = raw.el; if (Array.isArray(raw.elp)) s.elp = raw.elp.slice(0, 5).map(v => v ? 1 : 0); } s.rito = Number.isInteger(raw.rito) ? clamp(raw.rito, -1, RITE_N) : -1;
   if (raw.runk && typeof raw.runk === "object") for (const D of DUNS) if (raw.runk[D.id]) s.runk[D.id] = Math.min(9999, int(raw.runk[D.id]));
-  if (raw.gear && typeof raw.gear === "object") for (const k of Object.keys(raw.gear)) if (isGear(k) && (!GEAR[k].x || s.loot[k])) s.gear[k] = Math.min(5, int(raw.gear[k]));
+  if (raw.gear && typeof raw.gear === "object") for (const k of Object.keys(raw.gear)) if (isGear(k) && (!GEAR[k].x || s.loot[k])) s.gear[k] = Math.min(PLUS_MAX, int(raw.gear[k]));
   if (raw.eq && typeof raw.eq === "object") for (const t of Object.keys(SLOTS)) if (isGear(raw.eq[t]) && GEAR[raw.eq[t]].t === t && has(s.gear, raw.eq[t])) s.eq[t] = raw.eq[t];
   if (raw.story) s.story = { i: Math.min(STORY.length, int(raw.story.i)), c: int(raw.story.c), r: raw.story.r ? 1 : 0 };
   if (raw.dun && typeof raw.dun === "object") for (const D of DUNS) if (raw.dun[D.id]) s.dun[D.id] = clamp(int(raw.dun[D.id]), 1, D.fl);
@@ -2770,7 +2781,7 @@ function drawChat() {
 }
 /* --- avvisi del gruppo: passano dalla chat, con un segno davanti --- */
 const NEWS = "\u00a4 ", DONNE = ["rosina", "ivana", "ambra", "bianca", "wilma", "franca", "pina", "lella", "ada", "wanda", "barbara"];
-const DOVE = { roggia: "nei Cunicoli della roggia", profonda: "nella Grotta profonda", bosco: "nel Bosco del Brembo", magazzino: "nel Magazzino dei Bastoni", cantine: "nelle Cantine della villa", miniera: "nella Miniera della polenta", binario: "al Binario 13", cripta: "nella Cripta dei nomi", castello: "nel Castello nella nebbia", torre: "nella Torre di Stefàno", unicorno: "nella Radura dell'unicorno", minotauro: "nel Labirinto del minotauro", idra: "nella Pozza dell'idra", cerbero: "al Cancello di cerbero", trex: "nel Nido del T-Rex",
+const DOVE = { roggia: "nei Cunicoli della roggia", profonda: "nella Grotta profonda", bosco: "nel Bosco del Brembo", magazzino: "nel Magazzino dei Bastoni", cantine: "nelle Cantine della villa", miniera: "nella Miniera della polenta", binario: "al Binario 13", cripta: "nella Cripta dei nomi", castello: "nel Castello nella nebbia", torre: "nella Torre di Stefàno", unicorno: "nella Radura dell'unicorno", minotauro: "nel Labirinto del minotauro", idra: "nella Pozza dell'idra", cerbero: "al Cancello di cerbero", trex: "nel Nido del T-Rex", infinita: "nella Torre infinita",
   base: "alla Base", ghiaie: "alle Ghiaie", fourkings: "al FOUR KINGS", scuola: "a scuola", oratorio: "all'oratorio", officina: "in officina", palestra: "in palestra", club: "al Nebbia Club", baita: "nella baita", grotta: "nella grotta", ospedale: "in ospedale", cinema: "al cinema", centro: "al centro commerciale", museo: "al museo", biblioteca: "in biblioteca", cascina: "in cascina", villa: "nella villa abbandonata", cablotec: "alla Cablotec", bisca: "nella bisca" };
 const inPaese = m => DOVE[m] || "a " + MAPS[m].name;
 const doveSono = () => { const d = currentMap.def.dun; return d ? DOVE[d.id] : currentMap.def.home ? "in una casa di " + MAPS[placeOf(state.map)].name : DOVE[state.map] || "a " + MAPS[state.map].name; };
@@ -2781,7 +2792,7 @@ async function news(text, again) {
   catch (e) { if (!again) setTimeout(() => { if (inWorld() && state.me.world === world) news(text, true); }, 6000); }
 }
 function newsBoss(f) {                                              // in gruppo lo manda uno solo, con i nomi di tutti
-  if (!amHost()) return; const l = mates().map(p => p.name), who = l.length ? (l.length > 1 ? ", " + l.slice(0, -1).join(", ") : "") + " e " + l[l.length - 1] + " hanno sconfitto " : "ha sconfitto ", a = who + ilBoss(f.B.n), b = a + " " + doveSono(); news(b.length <= 77 ? b + "!" : a + "!");
+  if (!amHost()) return; const l = mates().map(p => p.name), who = l.length ? (l.length > 1 ? ", " + l.slice(0, -1).join(", ") : "") + " e " + l[l.length - 1] + " hanno sconfitto " : "ha sconfitto ", a = who + ilBoss(f.B.n), b = a + " " + doveSono(); const T1 = currentMap.def.dun, x = T1 && T1.id === "infinita" ? ", piano " + T1.f : ""; news(b.length + x.length <= 77 ? b + x + "!" : a + "!");
 }
 async function sendChat() {
   const el = $("chatText"), text = cleanText(el.value.replace(/\u00a4/g, ""), 80);
@@ -3846,6 +3857,10 @@ function drawMark(g, n, time) {
 
 /* ---------- 9j. LIVELLI, ARMI E ARMATURE ---------- */
 const LV_MAX = 30;
+/* dopo il livello 30: livelli Maestro, un punto a livello, senza fine */
+const PLUS_MAX = 10, MAESTRO = { d: { n: "Mano pesante", i: "+2% di danno", v: 2, max: 999 }, a: { n: "Pelle dura", i: "+0,5 di difesa", v: 0.5, max: 999 }, h: { n: "Cuore grande", i: "+mezzo cuore di vita", v: 1, max: 12 }, g: { n: "Fiuto per gli affari", i: "+4% di soldi trovati", v: 4, max: 50 } };
+const msBonus = a => MAESTRO[a] ? MAESTRO[a].v * (state.ms.p[a] || 0) : 0, msFree = () => state.ms.l - Object.values(state.ms.p).reduce((x, y) => x + y, 0), msNeed = l => Math.round(xpNeed(29) * 0.5 * (1 + l * 0.04));
+function msXp(n) { const M = state.ms; M.x += n; while (M.x >= msNeed(M.l)) { M.x -= msNeed(M.l); M.l++; state.hp = maxHp(); sfx("level"); flash = 0.7; notice = { text: "Maestro " + M.l + "!", t: 0 }; say("Hai un punto Maestro: Abilità, Maestro."); if (M.l % 10 === 0) news("è Maestro di livello " + M.l + "!"); saveGame(); pushMe(); } }
 const xpFoe = l => 6 + l * 3, xpNeed = l => Math.round((20 + 8 * l) * xpFoe(l));
 const maxHp = () => HP_MAX + 2 * Math.floor((state.lv - 1) / 3) + bonus("h") + 2 * rk("pelle");
 const RAR = ["Comune", "Buona", "Rara", "Epica", "Leggendaria"];
@@ -3888,10 +3903,10 @@ function gainGear(k) {                                              // le armi e
   const g = GEAR[k], old = GEAR[state.eq[g.t]]; if (state.lv >= g.lv && (!old || g.d > old.d)) state.eq[g.t] = k; saveGame(); pushMe();
 }
 function gainXp(n, quiet) {
-  if (state.rest > 0) n *= 1.1 + 0.05 * homeRank(); if (state.lv >= LV_MAX) return; n = Math.round(n); state.xp += n; dirty = true;
+  if (state.rest > 0) n *= 1.1 + 0.05 * homeRank(); n = Math.round(n); dirty = true; const top = state.lv >= LV_MAX; if (top) msXp(n); else state.xp += n;
   if (quiet !== true) floatText("+" + n + " exp", player.px + 8, player.py - 16, "#bfe8ff");
-  while (state.lv < LV_MAX && state.xp >= xpNeed(state.lv)) { state.xp -= xpNeed(state.lv); state.lv++; state.hp = maxHp(); sfx("level"); if (state.lv % 10 === 0) news((DONNE.includes(myLook()) ? "è arrivata" : "è arrivato") + " al livello " + state.lv + "!"); flash = 0.7; notice = { text: "Livello " + state.lv + "!", t: 0 }; say("Hai un punto abilità da spendere."); const n = DUNS.filter(d => d.lv === state.lv); if (n.length) say("Ora puoi entrare: " + n.map(d => d.name + " (" + placeName(d.at[0]) + ")").join(", ") + "."); saveGame(); pushMe(); }
-  if (state.lv >= LV_MAX) state.xp = 0;
+  while (state.lv < LV_MAX && state.xp >= xpNeed(state.lv)) { state.xp -= xpNeed(state.lv); state.lv++; state.hp = maxHp(); sfx("level"); if (state.lv % 10 === 0) news((DONNE.includes(myLook()) ? "è arrivata" : "è arrivato") + " al livello " + state.lv + "!"); flash = 0.7; notice = { text: "Livello " + state.lv + "!", t: 0 }; say("Hai un punto abilità da spendere."); const n = DUNS.filter(d => d.lv === state.lv && !d.inf); if (n.length) say("Ora puoi entrare: " + n.map(d => d.name + " (" + placeName(d.at[0]) + ")").join(", ") + "."); saveGame(); pushMe(); }
+  if (state.lv >= LV_MAX) state.xp = 0; if (top) return;
 }
 const placeName = m => MAPS[placeOf(m)].name;
 
@@ -3942,7 +3957,7 @@ function makeLoot(id, v) {                                          // v = [live
 }
 const affText = k => (GEAR[k].aff || []).map(([a, n]) => "+" + (a === "h" ? String(n / 2).replace(".", ",") : n) + AFFIX[a][1] + " " + AFFIX[a][0]).join(", ");
 let bonusKey = "", bonusVal = {};
-function bonus(a) { const key = Object.values(state.eq).join(); if (key !== bonusKey) { bonusKey = key; bonusVal = {}; for (const id of Object.values(state.eq)) for (const [t, n] of (GEAR[id] && GEAR[id].aff) || []) bonusVal[t] = (bonusVal[t] || 0) + n; } return bonusVal[a] || 0; }
+function bonus(a) { const key = Object.values(state.eq).join(); if (key !== bonusKey) { bonusKey = key; bonusVal = {}; for (const id of Object.values(state.eq)) for (const [t, n] of (GEAR[id] && GEAR[id].aff) || []) bonusVal[t] = (bonusVal[t] || 0) + n; } return (bonusVal[a] || 0) + msBonus(a); }
 const seeded = s => { let i = 0; return () => noise(s % 1000003, ++i * 7, 51); };
 /* cosa cade: dipende solo dal seme, così in gruppo il bottino è identico per tutti */
 function rollGear(seed, lv, kind) {                                 // kind: 0 normale, 1 élite, 2 capo
@@ -4026,17 +4041,17 @@ const refW = [], refH = [];
 for (let l = 1; l <= 40; l++) { const w = Object.values(GEAR).filter(g => !g.x && g.t === "w" && g.p && !g.f && g.lv <= Math.min(l, 30)); refW[l] = Math.max(...w.map(g => g.d / g.c)) * (1 + 0.04 * (l - 1)) * (1 + Math.max(0, l - 30) * 0.05); const t = [1, 7, 13, 19, 25].filter(q => q <= l).length; refH[l] = (10 + 2 * Math.floor((l - 1) / 3)) * (1 + [0, 3, 6, 11, 16, 21][t] * 0.8 / (12 + l * 1.1)); }
 for (let l = 38; l > 1; l--) { refW[l] = (refW[l - 1] + refW[l] + refW[l + 1]) / 3; refH[l] = (refH[l - 1] + refH[l] + refH[l + 1]) / 3; }
 for (let l = 2; l <= 40; l++) { refW[l] = Math.max(refW[l], refW[l - 1] * 1.005); refH[l] = Math.max(refH[l], refH[l - 1] * 1.005); }
-function asLevel(ref, v) { if (v <= ref[1]) return 1 - 3 * (1 - v / ref[1]); for (let l = 2; l <= 40; l++) if (v < ref[l]) return l - 1 + (v - ref[l - 1]) / (ref[l] - ref[l - 1]); return 40; }
+function asLevel(ref, v) { if (v <= ref[1]) return 1 - 3 * (1 - v / ref[1]); for (let l = 2; l <= 40; l++) if (v < ref[l]) return l - 1 + (v - ref[l - 1]) / (ref[l] - ref[l - 1]); return 40 + (v / ref[40] - 1) * 22; }
 let powC = [0, 0];
 function power() {
   if (performance.now() - powC[1] < 400) return powC[0]; const w = weapon(), a = activePet();
   const at = asLevel(refW, wDamage() / w.c * (w.f ? 1.2 : 1)), df = asLevel(refH, maxHp() * (1 + defence() * 0.8 / (12 + state.lv * 1.1)));
-  powC = [clamp((at + df + state.lv) / 3, state.lv - 6, state.lv + 3) + (a ? 0.5 * Math.min(1, a.l / state.lv) : 0), performance.now()]; return powC[0];
+  powC = [clamp((at + df + state.lv) / 3, state.lv - 6, state.lv >= LV_MAX ? 60 : state.lv + 3) + (a ? 0.5 * Math.min(1, a.l / state.lv) : 0), performance.now()]; return powC[0];
 }
 const HARD = { grey: ["#b8b4c0", "troppo facile"], green: ["#7be07a", "facile"], yellow: ["#ffd84a", "impegnativo"], red: ["#ff5f4e", "quasi impossibile"] };
 function hardness(L) { const d = L - power(); return L <= state.lv - 7 && d < -5 ? "grey" : d <= 0.7 ? "green" : d <= 3.8 ? "yellow" : "red"; }
 const recLv = D => D.lv === 1 ? 1 : Math.min(LV_MAX, D.lv + 2);
-const floorLv = (D, f) => D.lv === 1 ? f : recLv(D) - 1 + (D.fl > 1 ? (f - 1) / (D.fl - 1) * 3 : 0);
+const floorLv = (D, f) => D.inf ? 31 + (f - 1) * 0.6 : D.lv === 1 ? f : recLv(D) - 1 + (D.fl > 1 ? (f - 1) / (D.fl - 1) * 3 : 0);
 const dunTotal = D => D.tot || (D.tot = Array.from({ length: D.fl }, (_, i) => dunLayout(D.id, i + 1).foes.length).reduce((a, b) => a + b, 0));
 /* ---------- 9k. MOSTRI ---------- */
 const BEASTS = {
@@ -4144,6 +4159,7 @@ const DUNS = [
   { id: "torre", name: "Torre di Stefàno", at: ["bonate", 30, 47], lv: 28, fl: 8, th: "nebbia", foes: ["soldato", "vuota", "gargoyle", "golem", "mago", "vampira", "draghetto", "fiamma"], mat: "nebbia", loot: "asso", boss: { n: "Stefàno", look: "matto", w: "asso", s: 1.8, a: ["shots", "summon", "bolts", "charge", "slam"], say: ["Eccoti! Ti ho lasciato una casa, un amico a quattro zampe e una provincia intera. E tu vieni QUI?", "Una partita sola. Se vinco, dimenticano tutti anche te."], end: ["No... no! Avevo TUTTE le carte!", "...Tutte tranne quelle che si danno gli amici, vero?"] } },
   ...[["unicorno", "Radura dell'unicorno", ["ghiaie", 60, 31], 12, "bosco", 1.7, ["charge", "shots"], "L'unicorno abbassa il corno. Non sembra contento."], ["minotauro", "Labirinto del minotauro", ["treviglio", 66, 35], 16, "roccia", 1.7, ["charge", "slam"], "MUUUOOO! Chi ha spostato la parete?"], ["idra", "Pozza dell'idra", ["terno", 26, 53], 20, "roggia", 1.6, ["shots", "shots", "slam"], "Tre teste ti guardano. Due sono d'accordo."], ["cerbero", "Cancello di cerbero", ["bonate", 12, 34], 24, "cripta", 1.7, ["charge", "summon", "charge"], "WOOF. WOOF. Wof?"], ["trex", "Nido del T-Rex", ["caravaggio", 56, 5], 28, "polenta", 1.9, ["slam", "charge", "slam"], "ROOOAR! (Traduzione: chi disturba?)"]].map(([k, name, at, lv, th, s, a, line]) => ({ id: k, name, at, lv, fl: 1, th, foes: [], mat: "nebbia", beast: k, boss: { n: PETS[k].name, k, s, a, say: [line], end: [PETS[k].name + " ti annusa e si calma. Ti sei guadagnato il suo rispetto.", "Ora puoi trovarlo nel negozio di animali di Caravaggio."] } }))
 ];
+DUNS.push({ id: "infinita", name: "Torre infinita", at: ["bonatesopra", 24, 21], lv: LV_MAX, fl: 200, inf: 1, tot: 70, th: "nebbia", foes: ["zombi", "vermone", "elfo", "goblin", "gargoyle", "golem", "fiamma", "vampira", "treant", "mago", "vuota", "draghetto"], mat: "nebbia", boss: { n: "Il Custode", look: "guardiano", w: "falce", s: 1.8, a: ["shots", "slam", "summon", "bolts", "charge"], say: ["Duecento piani. Non pensavo che qualcuno arrivasse fin qui."], end: ["Va bene, hai vinto. Adesso però vai a dormire."] } });
 const MIDS = {
   magazzino: { n: "Orco Grumbaldo", big: "orco", v: 30, hp: 1.3, at: 1.2, wk: "fulmine", rs: "terra", a: ["slam", "charge"], say: ["GRUMBALDO fa la guardia. GRUMBALDO ha fame.", "Il Re dice: non passa nessuno. Tu sei nessuno?"], end: ["Grumbaldo si siede sulle casse e si addormenta. Le casse no, si rompono."] },
   cantine: { n: "Fungo Muffardo", big: "fungo", v: 18, hp: 1.5, at: 1.05, wk: "fuoco", rs: "acqua", a: ["shots", "summon", "slam"], say: ["Crescevo qui da prima della villa. Respira pure forte: sono spore."], end: ["Muffardo si sgonfia con un lungo PFFF. Meglio aprire una finestra."] },
@@ -4153,13 +4169,130 @@ const MIDS = {
   torre: { n: "Drago Fiammorso", big: "drago", v: 32, hp: 1.5, at: 1.2, wk: "acqua", rs: "fuoco", a: ["fire", "slam", "fire", "charge"], say: ["Dormivo sotto la Presolana da mille anni. Stefàno mi ha svegliato con le carte in mano.", "Sono FIAMMORSO. E sono di pessimo umore."], end: ["Fiammorso si gira su un fianco e russa. Il fumo gli esce dalle narici, a cerchietti.", "La scala per la cima della torre è libera."] }
 };
 for (const k in MIDS) Object.assign(MIDS[k], { s: 1, m: 0.62, mid: 1 });
-const midOf = (D, f) => MIDS[D.id] && f === D.fl - 1 ? MIDS[D.id] : null;
+const SFIDE = [DUNS[0].boss, DUNS[1].boss, MIDS.magazzino, DUNS[2].boss, MIDS.cantine, MIDS.binario, DUNS[5].boss, MIDS.castello, MIDS.cripta, MIDS.torre].map(b => ({ ...b, s: 1, m: 0.8, mid: 1, hp: Math.max(1.3, b.hp) }));
+const TOWER_TH = ["nebbia", "cripta", "roccia", "villa", "castello", "roggia", "binario", "polenta"], towerTh = f => TOWER_TH[Math.floor((f - 1) / 5) % TOWER_TH.length];
+const midOf = (D, f) => D.inf ? f % 5 === 0 && f < D.fl ? SFIDE[(f / 5 - 1) % SFIDE.length] : null : MIDS[D.id] && f === D.fl - 1 ? MIDS[D.id] : null;
 const dunOf = id => DUNS.find(d => d.id === id), dunMap = (id, f) => "d_" + id + "_" + f, gatePos = {}, dunCache = {};
+/* ---------- 9l-bis. PIANI TUTTI DIVERSI ----------
+   Ogni piano sceglie una pianta (stanze, caverna, salone, chiostro), un colore, un pavimento, arredi e tappeti */
+const hexMix = (a, b, k, f = 1) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return "#" + A.map((v, i) => clamp(Math.round((v + (B[i] - v) * k) * f), 0, 255).toString(16).padStart(2, "0")).join(""); };
+/* per ogni ambiente: tinte da mescolare, pavimenti, liquido, arredi, cose a terra, luce */
+const LOOKS_DUN = {
+  roggia:   { mix: ["#3f7a5a", "#7a7a3a", "#3a6a86"], fl: [0, 2, 4], liq: "#4f9a4a", pr: ["botte", "tubo", "fungo", "roccia", "secchio"], de: ["muschio", "pozza", "ossa"] },
+  roccia:   { mix: ["#7a5a86", "#8a6a4a", "#4a6a8a"], fl: [4, 2, 4], liq: "#3f86c0", pr: ["stalag", "gemma", "roccia", "fungo", "ragnatela"], de: ["ossa", "crepa", "ghiaia"] },
+  bosco:    { mix: ["#000000"], fl: [0], liq: "#4b93c4", pr: ["ceppo", "fungo", "masso", "totem", "cespo"], de: ["foglie", "fiori", "cerchio"] },
+  legno:    { mix: ["#a8743a", "#6a5a5a", "#8a4a3a"], fl: [1, 1, 3], liq: "#5a4a3a", pr: ["cassa", "botte", "scaffale", "sacchi", "cassa"], de: ["paglia", "tappeto", "crepa"] },
+  villa:    { mix: ["#8a2a4a", "#3a4a7a", "#5a7a4a"], fl: [3, 0, 1], liq: "#7a1f3a", pr: ["botte", "armatura", "vaso", "candela", "scaffale"], de: ["tappeto", "macchia", "tappeto"] },
+  polenta:  { mix: ["#c88a2a", "#a84a1a", "#8a7a3a"], fl: [2, 4, 0], liq: "#f0a020", lava: 1, pr: ["paiolo", "roccia", "gemma", "stalag", "secchio"], de: ["crepa", "ghiaia", "brace"] },
+  binario:  { mix: ["#5a7090", "#7a6a5a", "#4a7a7a"], fl: [3, 0, 3], liq: "#2f3a4a", pr: ["cassa", "carrello", "lampione", "sacchi", "panchina"], de: ["binario", "giornale", "macchia"] },
+  cripta:   { mix: ["#4a7a8a", "#5a5a8a", "#5a7a5a"], fl: [3, 2, 0], liq: "#3a8a8a", pr: ["bara", "colonna", "candela", "teschi", "lapide"], de: ["ossa", "runa", "crepa"] },
+  castello: { mix: ["#5a5aa8", "#8a4a5a", "#4a6a7a"], fl: [0, 3, 2], liq: "#3f5fb0", pr: ["colonna", "armatura", "braciere", "vaso", "statua"], de: ["tappeto", "runa", "crepa"] },
+  nebbia:   { mix: ["#8a4ac0", "#c04a8a", "#4a5ac0"], fl: [3, 0, 2], liq: "#9a6af0", lava: 1, pr: ["gemma", "colonna", "statua", "braciere", "carte"], de: ["runa", "tappeto", "carta"] }
+};
+const dunTh = (id, f) => dunOf(id).inf ? towerTh(f) : dunOf(id).th;
+const dunMood = {};
+function dunLook(id, f) {
+  const key = id + f; if (dunMood[key]) return dunMood[key]; const th = dunTh(id, f), Q = LOOKS_DUN[th], T0 = THEMES[th], s = id.length * 5 + f, m = Q.mix[(f - 1) % Q.mix.length], k = f === 1 && !dunOf(id).inf ? 0.12 : 0.34, l = 0.94 + noise(s, 3, 77) * 0.2;
+  const F = T0.length ? T0[0].map(c => hexMix(c, m, k, l)) : null, W2 = T0.length ? T0[1].map(c => hexMix(c, m, k * 0.9, l)) : null, a = f % Q.pr.length;
+  return dunMood[key] = { th, F, W: W2, fl: Q.fl[(f - 1) % Q.fl.length], liq: Q.liq, lava: Q.lava, pr: [Q.pr[a], Q.pr[(a + 1 + f % 2) % Q.pr.length], Q.pr[(a + 3) % Q.pr.length]], de: [Q.de[f % Q.de.length], Q.de[(f + 1) % Q.de.length]], c: m };
+}
+/* piante dei piani: 0 stanze, 1 caverna, 2 salone, 3 chiostro */
+const dunKind = (D, f) => D.lv === 1 && f === 1 ? 0 : D.th === "bosco" ? [1, 2, 1, 0][(f + 3) % 4] : [0, 1, 2, 3][(f + D.id.length) % 4];
+function dunPlan(D, f, kind, n) {
+  const w = [0, 40, 41, 41][kind], h = [0, 35, 35, 35][kind], on = new Set(), pool = [], K = (x, y) => y * w + x; let q = 0; const rnd = () => n(++q % 991, 60 + Math.floor(q / 991));
+  const dig = (x, y, a, b) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (i > 0 && j > 1 && i < w - 1 && j < h - 1) on.add(K(i, j)); }, oval = (cx, cy, rx, ry, fn) => { for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) if (Math.hypot((x - cx) / rx, (y - cy) / ry) <= 1.02 && x > 0 && y > 1 && x < w - 1 && y < h - 1) fn(x, y); };
+  const way = (x, y, X, Y) => { dig(Math.min(x, X), y, Math.abs(x - X) + 2, 2); dig(X, Math.min(y, Y), 2, Math.abs(y - Y) + 2); }, drown = (cx, cy, rx, ry) => oval(cx, cy, rx, ry, (x, y) => { on.delete(K(x, y)); pool.push([x, y]); });
+  let start, next, spots = [];
+  if (kind === 1) {                                                 // caverna: macchie tonde unite tra loro
+    const pts = [[8 + rnd() * 24, h - 6]]; for (let i = 1; i < 9; i++) pts.push([6 + ((i * 13 + rnd() * 9) % (w - 13)), h - 6 - i * (h - 11) / 9 + rnd() * 2]); pts.push([8 + rnd() * 24, 6]);
+    pts.forEach(([x, y], i) => { x = Math.round(x); y = Math.round(y); pts[i] = [x, y]; oval(x, y, 3.6 + rnd() * 3, 2.7 + rnd() * 1.8, (a, b) => on.add(K(a, b))); oval(x + (rnd() - 0.5) * 6, y + (rnd() - 0.5) * 3, 3, 2.4, (a, b) => on.add(K(a, b))); });
+    for (let i = 1; i < pts.length; i++) { let [x, y] = pts[i - 1]; const [X, Y] = pts[i]; for (let g = 0; g < 120 && (x !== X || y !== Y); g++) { if (rnd() < 0.5 ? x !== X : y === Y) x += Math.sign(X - x); else y += Math.sign(Y - y); dig(x, y, 2 + (rnd() < 0.4 ? 1 : 0), 2); } }
+    way(...pts[2], ...pts[5]); if (f % 2) way(...pts[4], ...pts[8]); start = pts[0]; next = [pts[9][0], pts[9][1] - 2]; dig(start[0] - 2, start[1] - 1, 5, 3); dig(next[0] - 1, next[1], 3, 5); spots = pts.slice(1); const d = pts[3 + f % 3]; if (rnd() < 0.7) drown(d[0] + 3, d[1] - 1, 1.6, 1.1);
+  } else if (kind === 2) {                                          // salone con laghetto e stanze attorno
+    const cx = 20, cy = 17, big = 11 + rnd() * 2; oval(cx, cy, big, 7.4, (a, b) => on.add(K(a, b))); const R0 = [[4, 27], [29, 26], [31, 14], [29, 4], [4, 4], [2, 14]].map(([x, y]) => [x + Math.floor(rnd() * 2), y, 6 + Math.floor(rnd() * 2), 5]);
+    R0.forEach(r => { dig(...r); way(r[0] + 2, r[1] + 2, cx, cy); }); dig(17, 27, 7, 5); dig(19, 23, 3, 6); dig(17, 3, 7, 5); dig(19, 6, 3, 6); start = [20, 30]; next = [20, 3]; spots = [...R0.map(r => [r[0] + 3, r[1] + 2]), [cx - 7, cy], [cx + 7, cy], [20, 7]]; f % 2 ? drown(cx, cy, 4.2, 2.4) : (drown(cx - 5, cy, 2.2, 1.8), drown(cx + 5, cy, 2.2, 1.8));
+  } else {                                                          // chiostro: due anelli e un cortile
+    const ring = (x, y, a, b, t) => { dig(x, y, a, t); dig(x, y + b - t, a, t); dig(x, y, t, b); dig(x + a - t, y, t, b); }; ring(3, 4, 35, 27, 3); dig(13, 12, 15, 11); const side = f % 2; dig(19, 22, 3, 8); dig(19, 6, 3, 7); if (side) { dig(5, 16, 9, 3); } else dig(27, 16, 10, 3); dig(17, 29, 7, 4); for (const [x, y] of [[2, 3], [33, 3], [2, 26], [33, 26]]) dig(x, y, 6, 6);
+    drown(20.5, 17, 3.4, 1.9); start = [20, 31]; next = [20, 3]; dig(18, 3, 5, 3); spots = [[5, 28], [35, 28], [4, 17], [36, 17], [5, 6], [35, 6], [15, 14], [25, 14], [15, 20], [25, 20]];
+  }
+  /* solo caselle larghe almeno due, attaccate alla partenza */
+  const ok = new Set(); for (const c of on) for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const p = c + a + b * w; if (on.has(p) && on.has(p + 1) && on.has(p + w) && on.has(p + w + 1)) { ok.add(c); break; } }
+  const seen = new Set([K(...start)]), todo = [K(...start)]; while (todo.length) { const c = todo.pop(); for (const d of [1, -1, w, -w]) if (ok.has(c + d) && !seen.has(c + d)) { seen.add(c + d); todo.push(c + d); } }
+  const exit = [start[0] - 1, start[1]], has = (x, y) => seen.has(K(x, y)); if (!has(...exit) || !has(...next) || !has(next[0], next[1] + 1) || seen.size < 260) return null;
+  const cells = [...seen].map(c => [c % w, Math.floor(c / w)]).sort((a, b) => a[1] - b[1] || a[0] - b[0]), far = (x, y) => Math.abs(x - start[0]) + Math.abs(y - start[1]) > 8, foes = [];
+  const want = 19 + Math.min(3, f); for (let i = 0; i < 400 && foes.length < want; i++) { const [a, b] = spots[i % spots.length], x = Math.round(a + (rnd() - 0.5) * 6), y = Math.round(b + (rnd() - 0.5) * 5); if (has(x, y) && far(x, y) && !foes.some(o => o[0] === x && o[1] === y)) foes.push([x, y]); }
+  const nook = cells.filter(([x, y]) => !has(x, y - 1) && has(x - 1, y) && has(x + 1, y) && has(x, y + 1) && has(x - 1, y + 1) && has(x + 1, y + 1) && far(x, y) && Math.abs(x - next[0]) + Math.abs(y - next[1]) > 4), chests = []; for (let i = 0; i < 60 && nook.length && chests.length < 2; i++) { const c = nook[Math.floor(rnd() * nook.length)]; if (!chests.some(o => Math.abs(o[0] - c[0]) + Math.abs(o[1] - c[1]) < 9)) chests.push(c); }
+  return { w, h, cells, start, exit, next, chests, foes, boss: null, pool: pool.filter(([x, y]) => !has(x, y)) };
+}
+/* arredi: [larghezza, altezza, disegno, luce] */
+const PROPS = {
+  botte: [16, 20, g => { blob(g, INK, 8, 11, 7, 8); blob(g, "#8a5a34", 8, 11, 6, 7); for (const x of [4.5, 7.5, 10.5]) P5(g, "#6b4226", x, 5, 0.5, 13); P5(g, "#a8743f", 5.5, 5, 1.5, 12); for (const y of [7, 14]) P5(g, "#767c8a", 2.5, y, 12, 1.5); blob(g, "#a87848", 8, 4, 4, 1.5); }],
+  tubo: [16, 22, g => { P5(g, INK, 3, 5, 11, 17); P5(g, "#6f8a6a", 3.5, 5.5, 10, 16); P5(g, "#95b08c", 4.5, 5.5, 2, 16); P5(g, INK, 1.5, 1.5, 14, 5); P5(g, "#7f9a78", 2, 2, 13, 4); blob(g, "#1b2a20", 8, 3.5, 4, 1); P5(g, "#6ac04a", 9, 6, 2, 7); P5(g, "#a8e86a", 9, 6, 0.5, 6); }],
+  fungo: [18, 22, g => { P5(g, INK, 6.5, 10, 6, 11.5); P5(g, "#e8dcc0", 7, 10, 5, 11); P5(g, "#c9b890", 10, 10, 2, 11); blob(g, INK, 9, 8, 8.5, 6.5); blob(g, "#b8405a", 9, 8, 7.5, 5.5); blob(g, "#d86a7a", 7, 6, 4, 2.5); for (const [x, y] of [[4, 8], [9, 4], [13, 8], [9, 10]]) blob(g, "#fff0d0", x, y, 1, 0.8); }],
+  secchio: [14, 15, g => { P5(g, INK, 2, 5, 11, 10); P5(g, "#8a93a3", 2.5, 5.5, 10, 9); P5(g, "#b8c0cc", 3.5, 5.5, 2, 9); blob(g, "#4f7a9a", 7, 5.5, 4, 1.2); P5(g, "#5b6474", 2.5, 10, 10, 1); }],
+  roccia: [18, 18, g => { blob(g, INK, 9, 10, 8.5, 7.5); blob(g, "#6b6875", 9, 10, 7.5, 6.5); blob(g, "#8d8a99", 7, 7, 4.5, 3); blob(g, "#a9a6b5", 6, 6, 2, 1); P5(g, "#4f4c59", 7, 14, 8, 1.5); P5(g, "#4f4c59", 11, 8, 0.5, 5); }],
+  masso: [22, 20, g => { blob(g, INK, 11, 12, 10.5, 8); blob(g, "#75806e", 11, 12, 9.5, 7); blob(g, "#94a088", 8, 8, 5, 3); blob(g, "#5f8f45", 13, 7, 6, 2.5); blob(g, "#7fb35a", 12, 6, 3.5, 1.2); }],
+  stalag: [18, 26, g => { for (const [x, h, w] of [[4, 13, 5], [9, 24, 7], [14, 10, 5]]) for (let i = 0; i < h; i++) { const q = Math.max(0.5, w * i / h); P5(g, INK, x - q / 2 - 0.5, 25.5 - h + i, q + 1, 1); P5(g, "#7d7488", x - q / 2, 25.5 - h + i, q, 1); P5(g, "#a79db3", x - q / 2, 25.5 - h + i, q * 0.35, 1); } }],
+  gemma: [18, 24, (g, c) => { const b = hexMix(c, "#ffffff", 0.35); for (const [x, h, w] of [[4, 12, 4], [9, 21, 5], [14, 9, 4]]) { P5(g, INK, x - w / 2 - 0.5, 23 - h, w + 1, h + 0.5); P5(g, b, x - w / 2, 23.5 - h, w, h - 0.5); P5(g, "#ffffff", x - w / 2, 23.5 - h, 1, h - 3); P5(g, hexMix(c, "#101020", 0.25), x + w / 2 - 1, 24 - h, 1, h - 1); P5(g, INK, x - w / 2 + 0.5, 22 - h, w - 1, 1); P5(g, "#fff", x - 0.5, 22.5 - h, 1, 1); } }, 1],
+  ragnatela: [22, 22, g => { P5(g, INK, 2, 4, 3, 17.5); P5(g, "#7a6a5a", 2.5, 4, 2, 17); P5(g, INK, 17, 4, 3, 17.5); P5(g, "#7a6a5a", 17.5, 4, 2, 17); for (let i = 0; i < 4; i++) { P5(g, "#dfe3ee", 4, 6 + i * 3.5, 14, 0.5); P5(g, "#dfe3ee", 6 + i * 3, 5, 0.5, 13); } for (let i = 0; i < 26; i++) P5(g, "#dfe3ee", 4.5 + i * 0.5, 5 + i * 0.5, 0.5, 0.5); blob(g, "#2a2030", 11, 12, 2, 1.8); P5(g, "#ff4a4a", 10, 12, 0.5, 0.5); P5(g, "#ff4a4a", 11.5, 12, 0.5, 0.5); }],
+  ceppo: [20, 16, g => { P5(g, INK, 2, 5, 16, 10.5); P5(g, "#7a5230", 2.5, 5, 15, 10); P5(g, "#5c3c22", 6, 7, 0.5, 8); P5(g, "#5c3c22", 12, 7, 0.5, 8); blob(g, INK, 10, 5, 8, 3.5); blob(g, "#c89a62", 10, 5, 7, 2.7); blob(g, "#a87848", 10, 5, 4, 1.5); blob(g, "#c89a62", 10, 5, 2, 0.7); blob(g, "#6aa34a", 4, 12, 2.5, 1.5); }],
+  totem: [16, 30, g => { P5(g, INK, 3, 1, 10, 29); for (let i = 0; i < 3; i++) { const y = 1.5 + i * 9.3; P5(g, ["#8a5a34", "#a06a3c", "#7a4e2c"][i], 3.5, y, 9, 9); P5(g, "#fff0c0", 5, y + 2, 2, 2); P5(g, "#fff0c0", 9, y + 2, 2, 2); P5(g, INK, 5.5, y + 2.5, 1, 1); P5(g, INK, 9.5, y + 2.5, 1, 1); P5(g, ["#d8402f", "#4a8ac0", "#e0a92e"][i], 5, y + 6, 6, 1.5); } }],
+  cespo: [20, 17, g => { blob(g, INK, 10, 10, 9.5, 6.5); blob(g, "#3f7a38", 10, 10, 8.5, 5.5); blob(g, "#5a9a48", 7, 7, 5, 3); blob(g, "#7aba5c", 6, 6, 2.5, 1.2); for (const [x, y] of [[5, 10], [10, 8], [14, 11], [11, 13]]) blob(g, "#d8405a", x, y, 0.8, 0.8); }],
+  cassa: [18, 19, g => { P5(g, INK, 1, 2, 16, 17); P5(g, "#a8743f", 1.5, 2.5, 15, 16); P5(g, "#c4904f", 1.5, 2.5, 15, 3); for (const y of [9, 14]) P5(g, "#7a5230", 1.5, y, 15, 0.5); P5(g, "#7a5230", 1.5, 5.5, 2, 13); P5(g, "#7a5230", 14.5, 5.5, 2, 13); for (let i = 0; i < 22; i++) P5(g, "#8a5e34", 3.5 + i * 0.5, 6.5 + i * 0.5, 1, 1); }],
+  scaffale: [20, 28, g => { P5(g, INK, 1, 1, 18, 27); P5(g, "#6b4226", 1.5, 1.5, 17, 26); for (let j = 0; j < 3; j++) { P5(g, "#2f1d12", 3, 3 + j * 8, 14, 6.5); for (let i = 0; i < 6; i++) P5(g, ["#b8402f", "#3f7ab0", "#e0a92e", "#5a9a4a", "#8a5ab0", "#d8c8a0"][(i + j * 2) % 6], 3.5 + i * 2.2, 4 + j * 8 + (i * 7 % 3) * 0.5, 1.8, 5.5 - (i * 7 % 3) * 0.5); } }],
+  sacchi: [22, 18, g => { for (const [x, y] of [[6, 12], [16, 12], [11, 7]]) { blob(g, INK, x, y, 5.5, 5); blob(g, "#c8b088", x, y, 4.7, 4.2); blob(g, "#e0cca4", x - 1, y - 1.5, 2.5, 1.5); P5(g, "#8a7048", x - 1.5, y - 4.5, 3, 1); } }],
+  armatura: [16, 30, g => { P5(g, INK, 4, 27, 9, 3); P5(g, "#5c4432", 4.5, 27, 8, 2.5); P5(g, INK, 3, 10, 11, 17); P5(g, "#8d96a8", 3.5, 10.5, 10, 9); P5(g, "#c3c9d6", 4.5, 11, 3, 8); P5(g, "#6c7588", 4.5, 20, 3.5, 7); P5(g, "#6c7588", 9, 20, 3.5, 7); blob(g, INK, 8, 6, 4.5, 5); blob(g, "#a4acbc", 8, 6, 3.7, 4.2); P5(g, INK, 5, 6, 7, 1.5); P5(g, "#d8402f", 7.5, 0, 1.5, 3); P5(g, INK, 14, 3, 1.5, 25); P5(g, "#dfe5ec", 14, 1, 1.5, 5); }],
+  vaso: [16, 21, g => { blob(g, INK, 8, 13, 6.5, 7); blob(g, "#4a78b8", 8, 13, 5.7, 6.2); blob(g, "#8ab0e0", 6, 11, 1.8, 3); P5(g, "#e0c060", 3, 13, 11, 1); P5(g, INK, 4.5, 3, 8, 4); P5(g, "#5a8ac8", 5, 3.5, 7, 3); for (const [x, c] of [[4, "#e05a7a"], [8, "#f0c050"], [11, "#e05a7a"]]) { blob(g, "#4a8a3a", x + 0.5, 3, 1.5, 1.5); blob(g, c, x + 0.5, 1.5, 1.4, 1.2); } }],
+  candela: [16, 26, g => { P5(g, INK, 6.5, 8, 3.5, 16); P5(g, "#c9a040", 7, 8, 2.5, 16); P5(g, INK, 3, 23, 10.5, 3); P5(g, "#a87c28", 3.5, 23, 9.5, 2.5); P5(g, INK, 1, 7.5, 14.5, 2.5); P5(g, "#e0bc58", 1.5, 8, 13.5, 1.5); for (const x of [2, 7, 12]) { P5(g, "#fff4dc", x, 4, 2.5, 4); P5(g, "#ff9a2a", x + 0.5, 1, 1.5, 3); P5(g, "#fff0a0", x + 1, 2, 0.5, 1.5); } }, 1],
+  paiolo: [22, 22, g => { for (const x of [4, 9, 14]) { blob(g, "#ff8a2a", x + 1, 19, 2.5, 2.5); blob(g, "#ffe27a", x + 1, 20, 1.2, 1.2); } blob(g, INK, 11, 12, 10, 7.5); blob(g, "#3a3e4a", 11, 12, 9, 6.5); blob(g, "#5a6070", 7, 11, 2, 4); blob(g, INK, 11, 7, 9.5, 3.5); blob(g, "#f0b830", 11, 7, 8.3, 2.5); blob(g, "#ffe08a", 9, 6.5, 2, 0.7); blob(g, "#ffe08a", 14, 7.5, 1.2, 0.6); }, 1],
+  carrello: [24, 19, g => { P5(g, INK, 2, 3, 20, 11); P5(g, "#7a4a3a", 2.5, 3.5, 19, 10); P5(g, "#a06a50", 2.5, 3.5, 19, 2); for (const x of [6, 12, 18]) P5(g, "#5a3428", x, 5.5, 0.5, 8); blob(g, "#4a4a55", 12, 3.5, 8, 2.5); blob(g, "#75757f", 9, 2.7, 3, 1); for (const x of [6, 18]) { blob(g, INK, x, 15, 3.5, 3.5); blob(g, "#8d96a8", x, 15, 2.2, 2.2); blob(g, INK, x, 15, 0.7, 0.7); } }],
+  lampione: [14, 32, g => { P5(g, INK, 5.5, 8, 3, 24); P5(g, "#4a5262", 6, 8, 2, 23); P5(g, INK, 3, 29, 8, 3); P5(g, "#5b6474", 3.5, 29.5, 7, 2); P5(g, INK, 2.5, 1, 9, 8); P5(g, "#ffe9a0", 3.5, 2, 7, 6); P5(g, "#fff8dc", 5, 3, 3, 3); }, 1],
+  panchina: [24, 16, g => { P5(g, INK, 1, 2, 22, 5); P5(g, "#a06a3c", 1.5, 2.5, 21, 4); P5(g, INK, 1, 8, 22, 4); P5(g, "#b87f4a", 1.5, 8.5, 21, 3); for (const x of [3, 19]) P5(g, "#4a5262", x, 6, 2, 10); P5(g, "#e9e4d4", 9, 7, 5, 2.5); }],
+  bara: [24, 20, g => { P5(g, INK, 1, 3, 22, 16); P5(g, "#6f7a84", 1.5, 9, 21, 9.5); P5(g, "#57616a", 1.5, 15, 21, 3.5); P5(g, INK, 0.5, 2, 23, 8); P5(g, "#93a0ab", 1, 2.5, 22, 7); P5(g, "#b5c1cb", 1, 2.5, 22, 1); P5(g, "#5e6973", 11, 3.5, 1.5, 5); P5(g, "#5e6973", 8.5, 5, 6.5, 1.5); }],
+  colonna: [18, 34, (g, c) => { const a = hexMix("#a8a4b4", c, 0.25), b = hexMix("#d8d4e0", c, 0.2), d = hexMix("#6c687a", c, 0.25); P5(g, INK, 2, 28, 14, 6); P5(g, a, 2.5, 28.5, 13, 5); P5(g, b, 2.5, 28.5, 13, 1); P5(g, INK, 4, 4, 10, 25); P5(g, a, 4.5, 5, 9, 24); P5(g, b, 5.5, 5, 2, 24); P5(g, d, 11, 5, 2.5, 24); P5(g, d, 8.5, 5, 0.5, 24); P5(g, INK, 2, 0.5, 14, 5); P5(g, a, 2.5, 1, 13, 4); P5(g, b, 2.5, 1, 13, 1); }],
+  teschi: [22, 18, g => { for (const [x, y] of [[6, 13], [16, 13], [11, 7]]) { blob(g, INK, x, y, 4.7, 4.5); blob(g, "#e4dcc4", x, y, 4, 3.8); blob(g, INK, x - 1.7, y, 1, 1.1); blob(g, INK, x + 1.7, y, 1, 1.1); P5(g, "#8a8270", x - 1.5, y + 2.5, 3.5, 1); } }],
+  lapide: [16, 22, g => { P5(g, INK, 2, 5, 12, 17); blob(g, INK, 7.5, 6, 6, 5.5); P5(g, "#828d98", 2.5, 6, 11, 15.5); blob(g, "#828d98", 7.5, 6, 5.2, 4.7); P5(g, "#a9b4be", 3, 5, 1.5, 15); P5(g, "#525c66", 7, 5, 1.5, 7); P5(g, "#525c66", 5, 7, 5.5, 1.5); P5(g, "#525c66", 4.5, 14, 7, 0.5); P5(g, "#525c66", 4.5, 16, 5, 0.5); blob(g, "#5f8f5a", 4, 20, 3, 1.5); }],
+  braciere: [18, 26, g => { P5(g, INK, 7, 13, 4, 11); P5(g, "#5a5f70", 7.5, 13, 3, 11); P5(g, INK, 3.5, 23, 11, 3); P5(g, "#6c7286", 4, 23.5, 10, 2); blob(g, "#e0402a", 9, 6, 5, 5.5); blob(g, "#ff9a2a", 9, 7, 3.5, 4); blob(g, "#ffe88a", 9, 8.5, 1.7, 2.2); P5(g, INK, 2, 10, 14, 5); P5(g, "#7b8298", 2.5, 10.5, 13, 4); P5(g, "#a9b0c4", 2.5, 10.5, 13, 1); }, 1],
+  statua: [18, 34, (g, c) => { const a = hexMix("#9a98a8", c, 0.2), b = hexMix("#c8c6d4", c, 0.15), d = hexMix("#5f5d70", c, 0.2); P5(g, INK, 1.5, 26, 15, 8); P5(g, a, 2, 26.5, 14, 7); P5(g, b, 2, 26.5, 14, 1); P5(g, INK, 4.5, 10, 9, 17); P5(g, a, 5, 10.5, 8, 16); P5(g, b, 5.5, 10.5, 2, 15); P5(g, d, 10.5, 10.5, 2, 16); blob(g, INK, 9, 6.5, 4.2, 4.7); blob(g, a, 9, 6.5, 3.5, 4); P5(g, d, 7, 6, 1, 1); P5(g, d, 10, 6, 1, 1); P5(g, INK, 13, 6, 2, 20); P5(g, b, 13.5, 6, 1, 19); }],
+  carte: [20, 28, g => { for (const [x, y, c] of [[2, 9, "#d8402f"], [8, 5, "#2f2a40"], [5, 1, "#d8402f"]]) { P5(g, INK, x, y, 11, 17); P5(g, "#fffdf4", x + 0.5, y + 0.5, 10, 16); blob(g, c, x + 5, y + 8, 2.5, 2.5); P5(g, c, x + 1.5, y + 1.5, 1.5, 2.5); P5(g, c, x + 8, y + 13, 1.5, 2.5); } P5(g, INK, 1, 26, 18, 2); P5(g, "#7a4fa8", 1.5, 26, 17, 1.5); }]
+};
+/* cose piatte a terra */
+const DECALS = {
+  muschio: g => { for (const [x, y, r] of [[8, 9, 7], [18, 8, 6], [13, 14, 7]]) blob(g, "#4f8a4a", x, y, r, r * 0.5); for (const [x, y] of [[7, 8], [16, 7], [12, 13], [20, 9]]) blob(g, "#7ab85a", x, y, 2.5, 1); },
+  pozza: g => { blob(g, "#2f5a6a", 13, 10, 11, 6); blob(g, "#4f8aa0", 12, 9, 9, 4.5); blob(g, "#8ac4d4", 9, 7.5, 3, 1); },
+  ossa: g => { P5(g, "#d8d0b8", 5, 8, 9, 1.5); for (const x of [4, 13]) { blob(g, "#efe8d2", x, 7.5, 1.2, 1); blob(g, "#efe8d2", x, 9.5, 1.2, 1); } P5(g, "#c9c0a4", 12, 14, 7, 1); blob(g, "#efe8d2", 20, 9, 3, 2.7); P5(g, INK, 18.5, 9, 1, 1); P5(g, INK, 20.5, 9, 1, 1); },
+  crepa: g => { let x = 3, y = 9; for (let i = 0; i < 22; i++) { P5(g, "#15101c", x, y, 1.5, 1); P5(g, "#ffffff22", x, y + 1, 1.5, 0.5); x += 1; y += [0.5, -0.5, 1, 0, -1, 0.5][i % 6]; if (i % 7 === 3) for (let k = 0; k < 5; k++) P5(g, "#15101c", x + k * 0.5, y + k, 0.5, 1); } },
+  ghiaia: g => { for (let i = 0; i < 16; i++) { const x = 2 + noise(i, 1, 4) * 21, y = 2 + noise(i, 2, 4) * 15; blob(g, i % 2 ? "#8d8798" : "#6a6476", x, y, 1 + (i % 3) * 0.4, 0.8); } },
+  foglie: g => { for (let i = 0; i < 18; i++) P5(g, ["#c8782a", "#a84a24", "#d8a83a", "#6f8f3a"][i % 4], 1 + noise(i, 3, 4) * 23, 1 + noise(i, 5, 4) * 17, 2, 1); },
+  fiori: g => { for (let i = 0; i < 9; i++) { const x = 2 + noise(i, 7, 4) * 21, y = 2 + noise(i, 8, 4) * 14; P5(g, "#3f7a35", x + 0.5, y + 1.5, 0.5, 2); blob(g, ["#ff9db0", "#fff6d8", "#c9b0ff"][i % 3], x, y, 1.2, 1); P5(g, "#e8a020", x + 0.5, y + 0.5); } },
+  cerchio: g => { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, x = 13 + Math.cos(a) * 10, y = 10 + Math.sin(a) * 6.5; blob(g, "#e8dcc0", x, y + 1.5, 0.7, 1); blob(g, "#c8485a", x, y, 1.7, 1.1); } },
+  paglia: g => { for (let i = 0; i < 40; i++) P5(g, i % 2 ? "#d8b458" : "#b8903a", 2 + noise(i, 4, 6) * 20, 3 + noise(i, 6, 6) * 13, 3.5, 0.5); },
+  tappeto: (g, c) => { const a = hexMix(c, "#a02a3a", 0.45), b = hexMix(a, "#000000", 0.35); P5(g, b, 0, 0, 26, 20); P5(g, "#e0bc58", 1, 1, 24, 18); P5(g, a, 2, 2, 22, 16); for (let i = 0; i < 6; i++) { P5(g, "#e0bc58", 10 + i * 0.5, 10 - i, 6 - i, 0.5); P5(g, "#e0bc58", 10 + i * 0.5, 10 + i, 6 - i, 0.5); } blob(g, b, 12.5, 9.5, 2, 1.8); for (let i = 0; i < 13; i++) { P5(g, "#f0dca0", i * 2, 0, 1, 0.5); P5(g, "#f0dca0", i * 2, 19.5, 1, 0.5); } },
+  macchia: g => { blob(g, "#4a1626", 12, 10, 8, 4.5); blob(g, "#6a2036", 10, 9, 4, 2); for (const [x, y] of [[22, 6], [3, 15], [20, 15]]) blob(g, "#4a1626", x, y, 1.5, 1); },
+  brace: g => { for (let i = 0; i < 14; i++) { const x = 3 + noise(i, 9, 4) * 19, y = 3 + noise(i, 10, 4) * 13; blob(g, "#5a1f10", x, y, 1.7, 1.1); P5(g, i % 2 ? "#ff8a2a" : "#ffd05a", x, y, 1.5, 0.5); } },
+  binario: g => { for (let i = 0; i < 6; i++) P5(g, "#5c4432", 1 + i * 4.3, 3, 2.5, 14); for (const y of [5, 13]) { P5(g, "#4a5060", 0, y, 26, 2); P5(g, "#c3c9d2", 0, y, 26, 0.5); } },
+  giornale: g => { P5(g, "#e4dfd0", 6, 5, 12, 9); P5(g, "#c9c3b2", 12, 5, 0.5, 9); P5(g, "#4a4a55", 7, 6, 4.5, 1.5); for (let i = 0; i < 5; i++) { P5(g, "#8d8a85", 7, 8.5 + i, 4, 0.5); P5(g, "#8d8a85", 13, 6.5 + i * 1.3, 4, 0.5); } },
+  runa: (g, c) => { const a = hexMix(c, "#ffffff", 0.45); for (let i = 0; i < 60; i++) { const t = i / 60 * 6.283; P5(g, a, 12.7 + Math.cos(t) * 11, 9.7 + Math.sin(t) * 8, 1, 0.7); if (i % 2) P5(g, a, 12.7 + Math.cos(t) * 7.5, 9.7 + Math.sin(t) * 5.3, 0.7, 0.7); } for (let k = 0; k < 5; k++) for (let i = 0; i < 18; i++) { const p = k * 2.513 - 1.57, q = (k + 1) * 2.513 - 1.57, u = i / 18; P5(g, a, 12.7 + (Math.cos(p) * (1 - u) + Math.cos(q) * u) * 7.2, 9.7 + (Math.sin(p) * (1 - u) + Math.sin(q) * u) * 5, 0.7, 0.7); } },
+  carta: g => { for (const [x, y, c] of [[3, 4, "#d8402f"], [11, 9, "#2f2a40"], [18, 3, "#d8402f"]]) { P5(g, INK, x, y, 6, 8); P5(g, "#fffdf4", x + 0.5, y + 0.5, 5, 7); blob(g, c, x + 2.5, y + 3.5, 1.3, 1.3); } }
+};
+const propCache = {};
+function propSprite(k, c, flat) { const key = k + c + (flat ? "f" : ""); if (propCache[key]) return propCache[key]; if (flat) { const [q, g] = makeCanvas(26, 20); DECALS[k](g, c); return propCache[key] = q; } const [w, h, fn] = PROPS[k], [q, g] = makeCanvas(w, h); fn(g, c); return propCache[key] = q; }
+const PROP_SAY = { scaffale: "Libri senza titolo. In uno c'è il tuo nome.", bara: "Meglio non bussare.", paiolo: "Polenta. Bolle da sola.", armatura: "Ti sembra che ti abbia seguito con lo sguardo.", totem: "Tre facce. Ridono tutte e tre.", statua: "Assomiglia a qualcuno del FOUR KINGS.", lapide: "Il nome è cancellato.", carte: "Carte da gioco giganti. Stefàno esagera sempre.", tubo: "Gocciola qualcosa di verde.", lampione: "È ancora acceso. Chi paga la bolletta?" };
+function dressFloor(D, f, L, M) {
+  const wood = M.th === "bosco", far = (p, x, y, d) => !p || Math.abs(p[0] - x) + Math.abs(p[1] - y) > d, open = (x, y) => { for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (!inMap(x + a, y + b) || solid[idx(x + a, y + b)]) return false; return true; };
+  const free = (x, y) => !solid[idx(x, y)] && !warps.has(idx(x, y)) && far(L.start, x, y, 3) && far(L.next, x, y, 3) && far(L.boss, x, y, 4) && L.chests.every(c => far(c, x, y, 2));
+  const prop = (k, x, y) => { const s = propSprite(k, M.c); setSolid(x, y); addObject(s, x * T + 8 - s.width / 2, (y + 1) * T - s.height, (y + 1) * T, PROPS[k][3] ? { light: true } : null); if (PROP_SAY[k]) setTalk(x, y, PROP_SAY[k]); };
+  for (const [x, y] of L.pool || []) if (inMap(x, y)) { ground[idx(x, y)] = G.WATER; solid[idx(x, y)] = 1; }
+  const pick = (i, s) => L.cells[Math.floor(noise(i, f, D.id.length + s) * L.cells.length)], flats = [];
+  for (let i = 0; i < 60 && flats.length < 11; i++) { const [x, y] = pick(i, 90); if (!open(x, y) || warps.has(idx(x, y)) || flats.some(q => Math.abs(q[0] - x) + Math.abs(q[1] - y) < 5)) continue; flats.push([x, y]); const s = propSprite(M.de[flats.length % 2], M.c, true); addObject(s, x * T + 8 - s.width / 2, y * T + 8 - s.height / 2, 1); }
+  if (!L.foes.length) { for (const [x, y] of [[5, 7], [15, 7], [4, 11], [16, 11], [6, 14], [14, 14]]) if (free(x, y) && !solid[idx(x, y)]) prop(M.pr[(x + y) % 2 ? 0 : 1] === "ragnatela" ? "stalag" : M.pr[y % 2], x, y); return; }
+  let n = 0; for (let i = 0; i < 170 && n < 34; i++) { const [x, y] = pick(i, 50); if (!free(x, y) || !open(x, y)) continue; const wall = y > 1 && !L.cells.some(c => c[0] === x && c[1] === y - 2); if (i > 90 && !wall && !wood) continue; prop(M.pr[i % 7 < 3 ? 0 : i % 7 < 5 ? 1 : 2], x, y); n++; }
+}
 function dunLayout(id, f) {
   const key = dunMap(id, f); if (dunCache[key]) return dunCache[key];
   const D = dunOf(id), last = f === D.fl, seed = id.length * 97 + id.charCodeAt(0) * 13 + id.charCodeAt(2) * 7 + f * 31, n = (a, b) => noise(seed, a, b);
-  let L;
-  if (last) { const w = 21, h = 21, cells = []; for (let y = 3; y < h - 4; y++) for (let x = 2; x < w - 2; x++) if (Math.hypot((x - 10) / 8.6, (y - 9.5) / 7) < 1.02) cells.push([x, y]); for (let y = 15; y < h - 1; y++) for (let x = 9; x < 12; x++) cells.push([x, y]); L = { w, h, cells, start: [10, h - 3], exit: [10, h - 2], next: null, chests: [[10, 4]], foes: [], boss: [10, 7] }; }
+  let L; const kind = last || (D.inf && f % 5 === 0) ? 0 : dunKind(D, f); if (kind) for (let t = 0; t < 6 && !L; t++) L = dunPlan(D, f, kind, (a, b) => noise(seed + t * 1009, a, b));
+  if (L) {} else if (last || (D.inf && f % 5 === 0)) { const w = 21, h = 21, cells = []; for (let y = 3; y < h - 4; y++) for (let x = 2; x < w - 2; x++) if (Math.hypot((x - 10) / 8.6, (y - 9.5) / 7) < 1.02) cells.push([x, y]); for (let y = 15; y < h - 1; y++) for (let x = 9; x < 12; x++) cells.push([x, y]); L = { w, h, cells, start: [10, h - 3], exit: [10, h - 2], next: last ? null : [10, 3], chests: D.inf ? [] : [[10, 4]], foes: [], boss: last ? [10, 7] : null }; }
   else {
     const w = 33 + Math.min(4, f) * 3, h = 30 + Math.min(4, f) * 2, cw = Math.floor((w - 2) / 3), ch = Math.floor((h - 3) / 3), cells = [], rooms = [6, 7, 8, 5, 4, 3, 0, 1, 2].map((c, i) => { const rw = 6 + Math.floor(n(i, 1) * (cw - 7)), rh = 5 + Math.floor(n(i, 2) * (ch - 6)), x = 1 + (c % 3) * cw + 1 + Math.floor(n(i, 3) * (cw - rw - 1)), y = 2 + Math.floor(c / 3) * ch + 1 + Math.floor(n(i, 4) * (ch - rh - 1)); return { x, y, w: rw, h: rh, cx: x + (rw >> 1), cy: y + (rh >> 1) }; });
     const dig = (x, y, a, b) => { for (let j = y; j < y + b; j++) for (let i = x; i < x + a; i++) if (i > 0 && j > 1 && i < w - 1 && j < h - 1) cells.push([i, j]); }, link = (a, b) => { dig(Math.min(a.cx, b.cx), a.cy, Math.abs(a.cx - b.cx) + 2, 2); dig(b.cx, Math.min(a.cy, b.cy), 2, Math.abs(a.cy - b.cy) + 2); };
@@ -4167,10 +4300,10 @@ function dunLayout(id, f) {
     const a = rooms[0], b = rooms[8], foes = []; rooms.slice(1).forEach((q, i) => { const m = 2 + (n(i, 21) < 0.8 ? 1 : 0) + (f > 2 && n(i, 22) < 0.4 ? 1 : 0); for (let k = 0; k < m; k++) foes.push([q.x + Math.floor(n(i, 30 + k) * q.w), q.y + Math.floor(n(i, 40 + k) * q.h)]); });
     L = { w, h, cells, start: [a.cx, a.cy], exit: [a.cx - 1, a.cy], next: [b.cx, b.y], chests: [[rooms[2].x + rooms[2].w - 1, rooms[2].y], [rooms[5].x, rooms[5].y]], foes, boss: null };
   }
-  return dunCache[key] = L;
+  if (D.inf) L.chests = []; return dunCache[key] = L;
 }
 function buildDungeon(id, f) {
-  const D = dunOf(id), L = dunLayout(id, f), wood = D.th === "bosco", free = new Set();
+  const D = dunOf(id), L = dunLayout(id, f), M = dunLook(id, f), wood = M.th === "bosco", free = new Set();
   if (!gatePos[id]) getMap(D.at[0]);
   fillGround(wood ? G.GRASS : G.WALL, 0, 0, L.w, L.h); solid.fill(1);
   for (const [x, y] of L.cells) { free.add(idx(x, y)); ground[idx(x, y)] = wood ? (noise(x >> 1, y >> 1, 9) < 0.3 ? G.PATH : G.GRASS) : G.FLOOR; solid[idx(x, y)] = 0; }
@@ -4180,12 +4313,12 @@ function buildDungeon(id, f) {
   const q = gatePos[id]; stair(...L.exit, true); warps.set(idx(...L.exit), f === 1 ? { map: q.map, x: q.x, y: q.y + 1, dir: "down" } : { map: dunMap(id, f - 1), x: dunLayout(id, f - 1).next[0], y: dunLayout(id, f - 1).next[1] + 1, dir: "down" });
   if (L.next) { stair(...L.next, false); const s = dunLayout(id, f + 1).start; warps.set(idx(...L.next), { map: dunMap(id, f + 1), x: s[0], y: s[1], dir: "up" }); }
   L.chests.forEach(([x, y], i) => { solid[idx(x, y)] = 1; actions.set(idx(x, y), ["loot", id + "_" + f + "_" + i]); addObject(SPR.chest, x * T, (y + 1) * T - 17, (y + 1) * T); });
-  for (let i = 0; i < 60; i++) { const [x, y] = L.cells[Math.floor(noise(i, f, id.length + 50) * L.cells.length)], k = idx(x, y), far = (p, d) => !p || Math.abs(p[0] - x) + Math.abs(p[1] - y) > d; if (solid[k] || warps.has(k) || !far(L.start, 3) || !far(L.next, 3) || !far(L.boss, 4) || L.chests.some(c => !far(c, 2))) continue; let ok = true; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (!inMap(x + a, y + b) || solid[idx(x + a, y + b)]) ok = false; if (ok && i % 3 !== 2) addDeco(i % 6 === 0 && !wood ? "cristallo" : i % 4 === 1 && (D.th === "legno" || D.th === "binario") ? "cassa" : i % 5 === 3 ? "falo" : "roccia", x, y, "Meglio non perdere tempo."); }
+  dressFloor(D, f, L, M);
 }
 function placeGates(id) {                                           // ingressi dei luoghi pericolosi, nel punto libero più vicino
   for (const D of DUNS) if (D.at[0] === id) { let best = null; const [cx, cy] = [D.at[1], D.at[2]];
     for (let y = 3; y < MAP_H - 3; y++) for (let x = 2; x < MAP_W - 2; x++) { const d = Math.abs(x - cx) + Math.abs(y - cy); if (best && d >= best[2]) continue; let ok = true; for (let b = -1; b < 3 && ok; b++) for (let a = -1; a < 2; a++) { const i = idx(x + a, y + b); if (!inMap(x + a, y + b) || solid[i] || warps.has(i) || ground[i] === G.ROAD || currentMap.def.npcs.some(n => n[1] === x + a && n[2] === y + b)) { ok = false; break; } } if (ok) best = [x, y, d]; }
-    if (!best) continue; const [x, y] = best; gatePos[D.id] = { map: id, x, y }; tall[idx(x, y)] = tall[idx(x, y + 1)] = 0; setSolid(x, y); actions.set(idx(x, y), ["gate", D.id]); addObject(gateSprite(D), x * T - 4, (y + 1) * T - 26, (y + 1) * T); }
+    if (!best) continue; const [x, y] = best; gatePos[D.id] = { map: id, x, y }; tall[idx(x, y)] = tall[idx(x, y + 1)] = 0; setSolid(x, y); actions.set(idx(x, y), ["gate", D.id]); addObject(gateSprite(D), x * T - 4, (y + 1) * T - 26, (y + 1) * T); if (D.inf) { const c = [[2, 0], [-2, 0], [2, 1], [-2, 1]].map(([a, b]) => [x + a, y + b]).find(([a, b]) => inMap(a, b) && !solid[idx(a, b)] && !warps.has(idx(a, b))); if (c) addSign(...c, ...TORRE); } }
 }
 function gateSprite(D) {
   const [c, g] = makeCanvas(24, 26), pal = D.th === "bosco" ? ["#4b6a3a", "#7ea35a", "#2c4424"] : THEMES[D.th][1], b = (col, x, y, w, h) => { P5(g, INK, x - 0.5, y - 0.5, w + 1, h + 1); P5(g, col, x, y, w, h); };
@@ -4237,14 +4370,14 @@ function fillFloor() {
   const spots = L.foes.concat(L.foes.filter((_, i) => i % 10 < n - 1).map(([x, y]) => [x, y]));
   spots.forEach(([x, y], i) => { if (solid[idx(x, y)] || Math.abs(x - state.x) + Math.abs(y - state.y) <= 6) return; const e = el < 2 && (d.f > 1 || D.lv > 1) && Math.random() < 0.07 ? 1 + Math.floor(Math.random() * 5) : 0; if (e) el++; const f = makeFoe(pick(), Math.max(1, Math.round((lv + Math.random() * 0.8 - 0.3) * 10) / 10), x, y, null, e, mul); f.at *= up; foes.push(f); });
   floorFoes = foes.length;
-  const M = midOf(D, d.f); const ms = M && L.next && midSpot(L); if (ms && Math.abs(ms[0] - state.x) + Math.abs(ms[1] - state.y) > 6) { const [x, y] = ms, f = makeFoe("", recLv(D) + 1, x, y, M, 0, mul); f.at *= up; bossFoe = f; foes.push(f); }
-  if (L.boss) { const f = makeFoe(D.boss.k, D.lv === 1 ? 3 : recLv(D) + 2, L.boss[0], L.boss[1], D.boss, 0, mul); f.at *= up; bossFoe = f; foes.push(f); bossHello(D); }
+  const M = midOf(D, d.f); const ms = M && L.next && midSpot(L); if (ms && Math.abs(ms[0] - state.x) + Math.abs(ms[1] - state.y) > 6) { const [x, y] = ms, f = makeFoe("", D.inf ? lv + 1 : recLv(D) + 1, x, y, M, 0, mul); f.at *= up; bossFoe = f; foes.push(f); }
+  if (L.boss) { const f = makeFoe(D.boss.k, D.lv === 1 ? 3 : D.inf ? lv + 3 : recLv(D) + 2, L.boss[0], L.boss[1], D.boss, 0, mul); f.at *= up; bossFoe = f; foes.push(f); bossHello(D); }
 }
 function midSpot(L) { let b = null; for (const [x, y] of L.cells) { if (solid[idx(x, y)] || warps.has(idx(x, y))) continue; const d = Math.abs(x - L.next[0]) + Math.abs(y - L.next[1] - 3); if (!b || d < b[2]) b = [x, y, d]; } return b; }
 /* Battuto il capo, si apre un varco che riporta fuori */
 let varcoArm = false;
 function varco() {
-  const d = currentMap.def.dun; if (!d || state.clear !== d.id || d.f !== dunOf(d.id).fl || foes.length) return null; const L = dunLayout(d.id, d.f); if (L.varco) return L.varco;
+  const d = currentMap.def.dun, arena = d && dunOf(d.id).inf && d.f % 5 === 0 && d.f < 200; if (!d || foes.length || room.wait || (arena ? (state.dun[d.id] || 1) <= d.f : state.clear !== d.id || d.f !== dunOf(d.id).fl)) return null; const L = dunLayout(d.id, d.f); if (L.varco) return L.varco;
   let b = null; for (const [x, y] of L.cells) { if (solid[idx(x, y)] || warps.has(idx(x, y))) continue; const q = Math.abs(x - 14) + Math.abs(y - 9); if (!b || q < b[2]) b = [x, y, q]; } return L.varco = b;
 }
 function varcoTick() {
@@ -4367,8 +4500,39 @@ function killFoe(f) {
 function dropLoot(f, seed, L, kind) { const [id, v] = rollGear(seed, L, kind); drops.push({ x: f.px + 8 + (seed % 9) - 4, y: f.py + 12, id, v, q: v[1], t: 0 }); }
 function takeDrop(o) { if (o.mat) { give(o.mat, 1); say("Trovato: " + ITEMS[o.mat].name); sfx("pick"); } else gainLoot(o.id, o.v); dirty = true; }
 function collectDrops() { for (const o of drops) takeDrop(o); drops = []; }   // quello che resta a terra non si perde
+/* --- Torre infinita: ogni 5 piani un capo, cuori di torre e un varco --- */
+function towerWin(D, f, r, purse) {
+  const fl = currentMap.def.dun.f, best = (state.dun.infinita || 1) <= fl; foes = foes.filter(o => !o.minion); zones = []; shots = []; sfx("quest"); flash = 0.7; state.flags.m_infinita = true; const c = 2 + Math.floor(fl / 10) + (best ? 1 : 0); state.ms.c += c; if (best) state.dun.infinita = fl + 1;
+  const e = Math.round(runPay(30) * (best ? 0.4 : 0.15) * (1 + fl * 0.03) * purse); give("eur", e); floatText("+" + e + "€", f.px + 8, f.py - 8, "#ffe27a"); if (best || r() < 0.5) dropLoot(f, Math.floor(r() * 2e9), LV_MAX, 2);
+  say(`Cuori di torre: +${c}. Servono al Banco da lavoro.`); say(best ? `Piano ${fl} superato! Da qui puoi ripartire dal ${fl + 1}.` : "Si è aperto un varco: ti riporta fuori."); saveGame();
+}
+const TORRE = [
+  "Ti spiego. Quando Stefàno ha perso, tutta la nebbia che aveva rubato doveva pur finire da qualche parte.",
+  "È salita in alto, a Bonate Sopra, e si è impilata piano su piano. Ecco la Torre infinita.",
+  "Dentro ci sono i ricordi di tutte le vostre battaglie. Per questo i capi che hai già battuto sono lì: vogliono la rivincita.",
+  "Qualcuno deve tenerla a bada, o la nebbia torna giù nei paesi. Io sono vecchio. Tocca a chi ha già vinto una volta: a te.",
+  "Funziona così: ogni piano è più duro del precedente. Ogni cinque c'è un capo. Se lo batti, la volta dopo riparti da lì.",
+  "I capi lasciano i Cuori di torre: al Banco da lavoro portano armi e armature oltre il +5, fino a +10.",
+  "E dal livello 30 si continua a salire: diventi Maestro, e ogni livello ti dà un punto da spendere in Abilità.",
+  "La cima? Non l'ha mai vista nessuno. Chi arriva più in alto è primo in classifica, nella pagina Online.",
+  "Se vuoi risentire la storia, leggi il cartello accanto alla porta. Buona salita."];
+let callT = 0;
+function towerCall(dt) {                                            // finita la storia arriva l'invito del Custode
+  if (state.flags.torre || state.story.i < STORY.length || mode !== "world" || dialog || pendingTalk || currentMap.def.dun) { callT = 0; return; } if ((callT += dt) < 2.5) return; callT = 0; state.flags.torre = true; const n = state.me ? state.me.name : "", fuma = /fuma/i.test(n);
+  openDialog("Il Custode", [...(fuma ? ["Fuma, sei stato troppo veloce.", "Stefàno stava ancora mescolando le carte e tu avevi già il T-Rex in giardino."] : [(n ? n + ", s" : "S") + "ei arrivato in fondo. Bravo.", "Credevi che fosse finita, vero? Lo credeva anche Fuma. Lui però è stato troppo veloce."]), ...TORRE], () => { say("Nuovo: Torre infinita, a Bonate Sopra."); sfx("quest"); saveGame(); });
+}
+/* classifica: si legge dai salvataggi di chi è nel mondo */
+let rankRun = 0;
+async function openRank() {
+  showView("rank"); $("panel").scrollTop = 0; const run = ++rankRun, world = state.me.world, rows = [[state.me.name, state.dun.infinita && state.flags.torre ? state.dun.infinita : 0, state.lv, state.ms.l, true]]; $("rankInfo").textContent = "Un attimo..."; $("rankList").textContent = "";
+  const keep = Object.entries(state.loot), l = await Promise.all([...net.peers.values()].map(async p => { try { return [p.name, await api(world, "saves/" + p.id)]; } catch (e) { return [p.name, null]; } })); if (run !== rankRun || !inWorld()) return;
+  for (const [name, code] of l) { const q = code ? decodeSave(String(code)) : null; if (q) rows.push([name, q.flags.torre && q.dun.infinita ? q.dun.infinita : 0, q.lv, q.ms.l, false]); } for (const [k, v] of keep) makeLoot(k, v); bonusKey = "";
+  rows.sort((a, b) => b[1] - a[1] || b[3] - a[3] || b[2] - a[2]); $("rankInfo").textContent = "Il piano più alto raggiunto nella Torre infinita, a Bonate Sopra. Si apre finita la storia.";
+  fillList("rankList", rows.map(([n, f, lv, m, me], i) => { const li = rowEl("", (i + 1) + ". " + n + (me ? " (tu)" : ""), (f ? "Piano " + f : "Non ci è ancora entrato") + `. Livello ${lv}` + (m ? `, Maestro ${m}` : "") + ".", []); if (f && !i) li.classList.add("q4"); return li; }), "");
+}
 function midDown(D, f, r, purse) {                                   // guardiano di metà strada: apre la scala
   newsBoss(f);
+  if (D.inf) { towerWin(D, f, r, purse); return; }
   const k = "m_" + D.id, first = !state.flags[k]; state.flags[k] = true; foes = foes.filter(o => !o.minion); sfx("quest"); flash = 0.6; zones = [];
   const e = Math.round(runPay(recLv(D)) * (first ? 0.2 : 0.06) * purse); give("eur", e); floatText("+" + e + "€", f.px + 8, f.py - 8, "#ffe27a"); if (first || r() < 0.3) dropLoot(f, Math.floor(r() * 2e9), Math.min(LV_MAX, f.L), 1); drops.push({ x: f.px, y: f.py + 12, mat: D.mat, q: 1, t: 0 });
   if (first) pendingTalk = { who: f.B.n, lines: f.B.end }; else say("Hai battuto di nuovo " + f.B.n + "."); saveGame();
@@ -4457,7 +4621,7 @@ function updateFight(dt) {
   simFight(dt); if (mode !== "world") return; midHello(); varcoTick(); if (mode !== "world") return;
   for (const o of drops) { o.t += dt; if (o.t > 0.4 && Math.hypot(player.px + 8 - o.x, player.py + 10 - o.y) < 14) { o.gone = 1; takeDrop(o); } } drops = drops.filter(o => !o.gone);
   if (petSkill("cura") && state.hp < maxHp() && (healTick += dt) > (foes.length ? 12 : 20)) { healTick = 0; healMe(1); }
-  if (tut) tutorialTick(); if (pendingTalk && mode === "world") { const p = pendingTalk; pendingTalk = null; openDialog(p.who, p.lines, p.then); }
+  towerCall(dt); if (tut) tutorialTick(); if (pendingTalk && mode === "world") { const p = pendingTalk; pendingTalk = null; openDialog(p.who, p.lines, p.then); }
 }
 /* --- primo scontro: un topo in piazza --- */
 function tutorialFoe() {
@@ -4509,7 +4673,7 @@ function readRoom(first) {
   const dead = String(v.k || "").split(",").filter(Boolean).map(Number); if (first || !room.seen) room.seen = new Set(dead);
   const d = currentMap.def.dun, D = dunOf(d.id), here = new Set();
   for (const s of v.f.split(";").filter(Boolean).slice(0, 60)) {
-    const a = s.split(","), n = a.map(Number), id = n[0]; if (a.length !== 14 || !Number.isInteger(id)) continue; const B = a[1] === "B" ? D.boss : a[1] === "M" ? MIDS[D.id] || null : null, k = B ? B.k || "" : FK[n[1]]; if (!B && !FOES[k]) continue; here.add(id); let f = foes.find(o => o.id === id);
+    const a = s.split(","), n = a.map(Number), id = n[0]; if (a.length !== 14 || !Number.isInteger(id)) continue; const B = a[1] === "B" ? D.boss : a[1] === "M" ? midOf(D, d.f) : null, k = B ? B.k || "" : FK[n[1]]; if (!B && !FOES[k]) continue; here.add(id); let f = foes.find(o => o.id === id);
     if (!f) { f = makeFoe(k, n[2] / 10, 0, 0, B, clamp(n[3] || 0, 0, 5)); f.id = id; f.px = n[4]; f.py = n[5]; f.minion = !!n[12]; foes.push(f); if (B) { bossFoe = f; if (!B.mid) bossHello(D); } f.hp = n[6]; }
     f.tx = n[4]; f.ty = n[5]; f.max = n[7]; f.at = n[13] / 10; const mine = f.pend || 0, drop = f.snapHp - n[6]; if (drop > mine + 1 && f.snapHp) { floatText(Math.round(drop - mine), f.px + 8, f.py - 8 * f.s, "#cfd6e8"); f.hurt = 0.16; } if (drop > 0) f.pend = Math.max(0, mine - drop); f.snapHp = n[6]; f.hp = Math.max(1, n[6] - (f.pend || 0)); const st = STS[n[8]] || "chase"; if (st !== f.st) { f.st = st; f.t = 0.4; } f.next = NX[n[9]]; f.vx = n[10] / 10; f.vy = n[11] / 10;
   }
@@ -4720,10 +4884,10 @@ function stepHint(s) {
 }
 /* --- il fiuto: dove porta la storia, spiegato con una freccia --- */
 function fiutoGoal() {                                              // { m: mappa, x, y: punto (se noto), n: nome }
-  const s = stepNow(); if (!s) return null; const shop = (m, n) => { const q = POIS.find(z => z.id === m); return MAPS[m] ? { m, n } : { m: q.town, x: q.x, y: q.y, n }; }, h = myHomes()[0], a = activePet();
+  const s = stepNow(); if (!s && !state.flags.torre) return null; const shop = (m, n) => { const q = POIS.find(z => z.id === m); return MAPS[m] ? { m, n } : { m: q.town, x: q.x, y: q.y, n }; }, h = myHomes()[0], a = activePet();
   const den = id => { getMap(dunOf(id).at[0]); const q = gatePos[id]; return q ? { m: q.map, x: q.x, y: q.y, d: id, n: dunOf(id).name } : null; }, home = () => h ? { m: HOMES[h].town, x: HOMES[h].door, y: HOMES[h].y + HOMES[h].h - 1, h, n: "casa tua" } : shop("agenzia", "l'agenzia delle case");
-  const train = () => { const l = DUNS.filter(d => !d.beast && recLv(d) <= state.lv + 1); return den((l[l.length - 1] || DUNS[0]).id); };
-  if (s.tut) return { m: "verdello", n: "la piazza di Verdello", x: 35, y: 24 }; if (s.d || s.boss) return den(s.d || s.boss);
+  const train = () => { const l = DUNS.filter(d => !d.beast && !d.inf && recLv(d) <= state.lv + 1); return den((l[l.length - 1] || DUNS[0]).id); };
+  if (!s) return den("infinita"); if (s.tut) return { m: "verdello", n: "la piazza di Verdello", x: 35, y: 24 }; if (s.d || s.boss) return den(s.d || s.boss);
   if (s.w) { const m = npcMap(s.w), p = m && MAPS[m].npcs.find(n => n[0] === s.w), at = s.at && s.at[0] === m ? [0, s.at[1], s.at[2]] : p; return m ? { m, w: s.w, x: at && at[1], y: at && at[2], n: PEOPLE[s.w].name } : null; }
   if (s.pet && !a) return shop("animali", "il negozio di animali"); if (s.home) return shop("agenzia", "l'agenzia delle case"); if (s.gear || (s.wlv && !s.kill) || s.tier) return shop("smith_terno", "l'Armaiolo di Terno");
   if (s.furn || s.rest || s.see || s.scene || s.rank || s.forged) return home(); if (s.kill || s.lv || s.petlv) return train(); return null;
@@ -4741,7 +4905,7 @@ function pointIn(map, g, x, y) {                                    // punto da 
 function fiuto() {                                                  // ricalcolato una volta al secondo
   if (!petSkill("fiuto")) return null; const now = performance.now(), k = state.map + state.story.i + state.pet; if (fiutoWay.k === k && now - fiutoWay.t < 1000) return fiutoWay;
   const g = fiutoGoal(), d = currentMap.def.dun; let p = null;
-  if (varco()) p = varco(); else if (g) { if (g.h && inHome(g.h)) p = null; else if (d && g.d === d.id) { const L = dunLayout(d.id, d.f); p = L.next || L.boss; } else p = pointIn(state.map, g, state.x, state.y); }
+  if (varco() && !(d && dunLayout(d.id, d.f).next)) p = varco(); else if (d && dunOf(d.id).inf) p = dunLayout(d.id, d.f).next; else if (g) { if (g.h && inHome(g.h)) p = null; else if (d && g.d === d.id) { const L = dunLayout(d.id, d.f); p = L.next || L.boss; } else p = pointIn(state.map, g, state.x, state.y); }
   return fiutoWay = { k, t: now, g, p };
 }
 function fiutoSay() { const f = fiuto(), a = activePet(); if (!f || !a) return; say(f.g ? a.n + " sente la strada: " + f.g.n + (placeOf(f.g.m) !== placeOf(state.map) ? ", " + MAPS[placeOf(f.g.m)].name : "") + "." : a.n + " non sente niente: guarda le Missioni."); }
@@ -4766,7 +4930,7 @@ function storyCheck() {                                             // chiude gl
 function storyKill(d, k) { const s = stepNow(); if (!s || !s.kill || (s.d && s.d !== d) || (s.withPet && !activePet())) return; state.story.c++; if (state.story.c >= s.kill) storyCheck(); else if (state.story.c % 10 === 0) say(`Storia: ${state.story.c} su ${s.kill}`); }
 function storyTalk(n) { const s = stepNow(); if (!s || s.w !== n.id) return null; if (s.has) { if (!stepState(s)[0]) return null; take(...s.has); } return [s.t, () => nextStep(s)]; }
 /* taglie: le trovi sulle bacheche */
-function bountyOffer() { const l = DUNS.filter(d => d.foes.length && d.lv <= state.lv), slot = Math.floor(serverNow() / PICK_SLOT) % 100003, d = l[Math.max(0, l.length - 1 - Math.floor(noise(slot, 5, 90) * Math.min(3, l.length)))], n = 12 + Math.floor(noise(slot, 6, 91) * 9); return { d: d.id, n, pay: nice(runPay(recLv(d)) * n / 60), key: "g" + slot }; }
+function bountyOffer() { const l = DUNS.filter(d => d.foes.length && !d.inf && d.lv <= state.lv), slot = Math.floor(serverNow() / PICK_SLOT) % 100003, d = l[Math.max(0, l.length - 1 - Math.floor(noise(slot, 5, 90) * Math.min(3, l.length)))], n = 12 + Math.floor(noise(slot, 6, 91) * 9); return { d: d.id, n, pay: nice(runPay(recLv(d)) * n / 60), key: "g" + slot }; }
 function bountyKill(d) { const b = state.bounty; if (!b || b.d !== d) return; if (++b.c < b.n) return; state.bounty = null; give("eur", b.pay); gainXp(xpNeed(Math.min(29, state.lv)) * 0.15); sfx("quest"); say(`Taglia completata: +${b.pay} €`); }
 
 /* --- pannelli: equipaggiamento, armaiolo, banco da lavoro, ingressi --- */
@@ -4776,7 +4940,7 @@ function versus(k) { const G = GEAR[k], o = state.eq[G.t]; if (o === k) return "
 function gearRow(k, btns) { const li = rowEl("", GEAR[k].n + (owns(k) && plusOf(k) ? " +" + plusOf(k) : ""), gearText(k), btns); li.prepend(gearCanvas(k)); li.classList.add("q" + GEAR[k].q); return li; }
 let gearTab = "w";
 function drawGear() {
-  $("gearInfo").textContent = `Livello ${state.lv}${state.lv < LV_MAX ? `, esperienza ${state.xp} su ${xpNeed(state.lv)}` : " (massimo)"}. Vita ${hearts(maxHp())}, danno ${Math.round(wDamage())}, difesa ${String(defence()).replace(".", ",")}. Quello che c'è qui non si perde mai, nemmeno se muori.`;
+  $("gearInfo").textContent = `Livello ${state.lv}${state.lv < LV_MAX ? `, esperienza ${state.xp} su ${xpNeed(state.lv)}` : state.ms.l ? `, Maestro ${state.ms.l}` : ""}. Vita ${hearts(maxHp())}, danno ${Math.round(wDamage())}, difesa ${String(defence()).replace(".", ",")}. Quello che c'è qui non si perde mai, nemmeno se muori.`;
   const g = $("gearView2").getContext("2d"); g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = false; R(g, "#6aa94c", 0, 0, 96, 40); for (const [d, x] of [["down", 8], ["left", 36], ["up", 64]]) { if (d === "up") drawWeapon(g, state.eq.w, x + 4, 20, d); g.drawImage(charSprite(myLook(), d, 0, eqCode()), x, 6); if (d !== "up") drawWeapon(g, state.eq.w, x + 4, 20, d); }
   tabRow("gearTabs", Object.entries(SLOTS), gearTab, t => { gearTab = t; setMsg("", true); drawGear(); });
   fillList("gearList", Object.keys(GEAR).filter(k => GEAR[k].t === gearTab && owns(k)).reverse().map(k => { const on = state.eq[gearTab] === k, G = GEAR[k]; return gearRow(k, [[on ? "Togli" : "Usa", () => { if (on) delete state.eq[gearTab]; else state.eq[gearTab] = k; sfx("pick"); saveGame(); pushMe(); storyCheck(); drawGear(); }, !on && state.lv < G.lv]]); }), "Ancora niente. Si comprano dall'Armaiolo di Terno o alla Fucina delle Ghiaie, oppure cadono dai nemici.");
@@ -4788,22 +4952,23 @@ function drawSmith() {
   if (smithTab === "sell") { fillList("smithList", Object.keys(state.gear).filter(k => isGear(k) && GEAR[k].p && state.eq[GEAR[k].t] !== k).map(k => { const e = scrap(k); return gearRow(k, [["+" + e + " €", () => { if (!owns(k)) return; dropGear(k); give("eur", e); sfx("coin"); saveGame(); drawSmith(); setMsg("Venduto: " + GEAR[k].n + ".", true); }]]); }), "Quello che stai usando non si vende. Il resto è vuoto."); return; }
   fillList("smithList", Object.keys(GEAR).filter(k => GEAR[k].t === smithTab && GEAR[k].p && !GEAR[k].x && GEAR[k].lv <= state.lv + 6).map(k => gearRow(k, [[owns(k) ? "Tuo" : state.lv < GEAR[k].lv ? "Liv. " + GEAR[k].lv : GEAR[k].p + " €", () => { if (!sure(k, GEAR[k].p) || !take("eur", GEAR[k].p)) return; sfx("coin"); gainGear(k); storyCheck(); drawSmith(); setMsg("Comprato: " + GEAR[k].n + ".", true); }, owns(k) || state.lv < GEAR[k].lv || state.money < GEAR[k].p]])), "");
 }
-function forgeCost(k) { const G = GEAR[k], p = plusOf(k), t = G.lv < 7 ? "cuoio" : G.lv < 14 ? "ferro" : G.lv < 24 ? "cristallo" : "nebbia"; return { m: t, n: 2 + p, e: nice(runPay(G.lv) * 0.12 * (1 + p * 0.6)) }; }
+function forgeCost(k) { const G = GEAR[k], p = plusOf(k); if (p >= 5) return { m: "", n: p - 4, e: nice(runPay(30) * (0.5 + 0.35 * (p - 5))) }; const t = G.lv < 7 ? "cuoio" : G.lv < 14 ? "ferro" : G.lv < 24 ? "cristallo" : "nebbia"; return { m: t, n: 2 + p, e: nice(runPay(G.lv) * 0.12 * (1 + p * 0.6)) }; }
 function drawForge() {
-  $("forgeInfo").textContent = `Hai ${state.money} €. Materiali: ` + ["cuoio", "ferro", "cristallo", "nebbia"].map(m => `${ITEMS[m].name} ${have(m)}`).join(", ") + ". Ogni miglioria vale fino a +5.";
-  fillList("forgeList", Object.keys(state.gear).filter(isGear).sort((a, b) => (state.eq[GEAR[b].t] === b) - (state.eq[GEAR[a].t] === a) || GEAR[b].lv - GEAR[a].lv).map(k => { const c = forgeCost(k), full = plusOf(k) >= 5, li = gearRow(k, [[full ? "+5" : c.e + " €", () => { if (have(c.m) < c.n || !take("eur", c.e)) return; take(c.m, c.n); state.gear[k]++; sfx("block"); saveGame(); storyCheck(); drawForge(); setMsg(GEAR[k].n + " +" + state.gear[k] + "!", true); }, full || have(c.m) < c.n || state.money < c.e]]); if (!full) li.querySelector("small").textContent += `. Serve: ${c.n} x ${ITEMS[c.m].name}`; return li; }), "Non hai niente da migliorare.");
+  $("forgeInfo").textContent = `Hai ${state.money} €. Materiali: ` + ["cuoio", "ferro", "cristallo", "nebbia"].map(m => `${ITEMS[m].name} ${have(m)}`).join(", ") + (state.flags.torre ? `, Cuori di torre ${state.ms.c}` : "") + ". Si arriva a +5, e fino a +10 con i Cuori di torre.";
+  fillList("forgeList", Object.keys(state.gear).filter(isGear).sort((a, b) => (state.eq[GEAR[b].t] === b) - (state.eq[GEAR[a].t] === a) || GEAR[b].lv - GEAR[a].lv).map(k => { const c = forgeCost(k), full = plusOf(k) >= PLUS_MAX, got = () => c.m ? have(c.m) : state.ms.c, li = gearRow(k, [[full ? "+10" : c.e + " €", () => { if (got() < c.n || !take("eur", c.e)) return; if (c.m) take(c.m, c.n); else state.ms.c -= c.n; state.gear[k]++; sfx("block"); saveGame(); storyCheck(); drawForge(); setMsg(GEAR[k].n + " +" + state.gear[k] + "!", true); }, full || got() < c.n || state.money < c.e]]); if (!full) li.querySelector("small").textContent += `. Serve: ${c.n} x ${c.m ? ITEMS[c.m].name : "Cuore di torre"}`; return li; }), "Non hai niente da migliorare.");
 }
 let gateId = "";
-function useGate(id) { const D = dunOf(id); if (state.lv < D.lv) { openDialog("", [D.name + ". L'aria è pesante e i passi ti si fermano da soli.", `Si apre al livello ${D.lv}, consigliato ${recLv(D)}. Tu sei al ${state.lv}.`]); sfx("warn"); return; } gateId = id; viewDirect = true; openMenu("gate"); }
+function useGate(id) { const D = dunOf(id); if (D.inf && state.story.i < STORY.length) { openDialog("", ["Una torre che si perde nelle nuvole. Sulla porta c'è un cartello.", "\"Si apre solo a chi ha finito la storia. Firmato: il Custode.\""]); sfx("warn"); return; } if (D.inf) state.flags.torre = true; if (state.lv < D.lv) { openDialog("", [D.name + ". L'aria è pesante e i passi ti si fermano da soli.", `Si apre al livello ${D.lv}, consigliato ${recLv(D)}. Tu sei al ${state.lv}.`]); sfx("warn"); return; } gateId = id; viewDirect = true; openMenu("gate"); }
 const inside = id => [...net.peers.values()].filter(p => isOnline(p) && MAPS[p.map].dun && MAPS[p.map].dun.id === id);
 function drawGate() {
   const D = dunOf(gateId), top = Math.min(D.fl, state.dun[gateId] || 1), r = recLv(D), h = HARD[hardness(r + (D.beast ? 2 : 0))][1], ins = inWorld() ? inside(gateId) : [], full = ins.length >= 4; $("menuTitle").textContent = D.name;
   const k = [...new Set((D.foes.length ? D.foes : [D.boss.k]).map(q => FOES[q] ? FOES[q].wk : "").filter(Boolean))].map(e => ELEM[e].n.toLowerCase());
   $("gateInfo").textContent = `Livello consigliato: ${r}. Per te, adesso: ${h}. ` + (D.fl > 1 ? `Piani: ${D.fl}. ` : "") + (D.foes.length ? `Dentro: ${D.foes.map(q => FOES[q].n.toLowerCase()).join(", ")}. ` : "") + (k.length ? `Punti deboli: ${k.join(", ")}. ` : "") + (ins.length ? `Ci sono già: ${ins.map(p => p.name + (D.fl > 1 ? " (piano " + MAPS[p.map].dun.f + ")" : "")).join(", ")}. In ${ins.length + 1} i nemici sono più forti del ${ins.length * 10}% e hanno più vita. ` : "") + "Se muori perdi lo zaino, ma armi e armature restano tue." + (D.fl > 1 ? " Il premio del capo è pieno solo se ripulisci anche i piani." : "");
   const reach = Math.max(top, ...ins.map(p => Math.min(D.fl, MAPS[p.map].dun.f)));
-  fillList("gateList", Array.from({ length: reach }, (_, i) => i + 1).map(f => { const q = hardness(f === D.fl ? (D.lv === 1 ? 4 : r + 4) : floorLv(D, f)), li = rowEl("", D.fl === 1 ? D.boss.n : f === D.fl ? "Ultimo piano: " + D.boss.n : "Piano " + f + (midOf(D, f) && state.flags["v_" + MIDS[D.id].big] ? ": " + MIDS[D.id].n : ""), HARD[q][1] + (ins.some(p => MAPS[p.map].dun.f === f) ? ". Qui c'è " + ins.filter(p => MAPS[p.map].dun.f === f).map(p => p.name).join(", ") : "") + (f === D.fl && state.flags["b_" + gateId] ? ". Già battuto, si può rifare." : ""), [["Entra", () => { if (full) { setMsg("Siete già in quattro: il massimo.", false); return; } closeMenu(); const s = dunLayout(gateId, f).start; travel({ map: dunMap(gateId, f), x: s[0], y: s[1], dir: "up" }); }]]); li.style.borderLeft = "6px solid " + { grey: "#9a96a8", green: "#2f8f4e", yellow: "#d9a21a", red: "#c4362a" }[q]; li.style.paddingLeft = "8px"; return li; }), "");
+  if (D.inf) $("gateInfo").textContent = `Hai raggiunto il piano ${top}. Più sali e più i nemici sono forti. Ogni 5 piani c'è un capo: battilo e puoi ripartire da lì. ` + (ins.length ? `Ci sono già: ${ins.map(p => p.name + " (piano " + MAPS[p.map].dun.f + ")").join(", ")}. ` : "") + `Cuori di torre: ${state.ms.c}. Servono per migliorare i pezzi oltre il +5. Se muori perdi lo zaino, ma non i cuori.`;
+  fillList("gateList", Array.from({ length: reach }, (_, i) => i + 1).filter(f => !D.inf || f % 5 === 1 || ins.some(p => MAPS[p.map].dun.f === f)).reverse().sort((a, b) => D.inf ? b - a : a - b).map(f => { const q = hardness(f === D.fl ? (D.lv === 1 ? 4 : r + 4) : floorLv(D, f)), li = rowEl("", D.fl === 1 ? D.boss.n : f === D.fl ? "Ultimo piano: " + D.boss.n : "Piano " + f + (midOf(D, f) && state.flags["v_" + MIDS[D.id].big] ? ": " + MIDS[D.id].n : ""), HARD[q][1] + (ins.some(p => MAPS[p.map].dun.f === f) ? ". Qui c'è " + ins.filter(p => MAPS[p.map].dun.f === f).map(p => p.name).join(", ") : "") + (f === D.fl && state.flags["b_" + gateId] ? ". Già battuto, si può rifare." : ""), [["Entra", () => { if (full) { setMsg("Siete già in quattro: il massimo.", false); return; } closeMenu(); const s = dunLayout(gateId, f).start; travel({ map: dunMap(gateId, f), x: s[0], y: s[1], dir: "up" }); }]]); li.style.borderLeft = "6px solid " + { grey: "#9a96a8", green: "#2f8f4e", yellow: "#d9a21a", red: "#c4362a" }[q]; li.style.paddingLeft = "8px"; return li; }), "");
 }
-function registerDungeons() { for (const D of DUNS) for (let f = 1; f <= D.fl; f++) { const L = dunLayout(D.id, f); MAPS[dunMap(D.id, f)] = { name: D.name + (D.fl > 1 ? " " + f + "/" + D.fl : ""), w: L.w, h: L.h, build: () => buildDungeon(D.id, f), indoor: true, town: placeOf(D.at[0]), dun: { id: D.id, f }, theme: D.th, npcs: [] }; } }
+function registerDungeons() { for (const D of DUNS) for (let f = 1; f <= D.fl; f++) { if (D.inf) { MAPS[dunMap(D.id, f)] = { name: D.name + ", piano " + f, get w() { return dunLayout(D.id, f).w; }, get h() { return dunLayout(D.id, f).h; }, build: () => buildDungeon(D.id, f), indoor: true, town: placeOf(D.at[0]), dun: { id: D.id, f }, theme: towerTh(f), npcs: [] }; continue; } const L = dunLayout(D.id, f); MAPS[dunMap(D.id, f)] = { name: D.name + (D.fl > 1 ? " " + f + "/" + D.fl : ""), w: L.w, h: L.h, build: () => buildDungeon(D.id, f), indoor: true, town: placeOf(D.at[0]), dun: { id: D.id, f }, theme: D.th, npcs: [] }; } }
 
 /* ---------- 9i. LA BISCA: BLACKJACK ----------
    Soldi solo del gioco. Banco: si ferma a 17. Blackjack paga 3 a 2. */
@@ -5105,7 +5270,7 @@ function drawWorld(g, time) {
   const x0 = Math.floor(camX / T), y0 = Math.floor(camY / T), x1 = Math.ceil((camX + VW) / T), y1 = Math.ceil((camY + VH) / T);
   const wf = waterFrames[Math.floor(time * 3) % 4];
   for (let y = Math.max(0, y0); y < Math.min(MAP_H, y1); y++) for (let x = Math.max(0, x0); x < Math.min(MAP_W, x1); x++) {
-    if (ground[idx(x, y)] === G.WATER) { g.drawImage(wf, x * T, y * T); if (y === 0 || ground[idx(x, y - 1)] !== G.WATER) R(g, "#2f6a94", x * T, y * T, T, 2); }
+    if (ground[idx(x, y)] === G.WATER && currentMap.def.dun) { const M = dunLook(currentMap.def.dun.id, currentMap.def.dun.f), c = shade(M.liq, 1.55); for (let i = 0; i < 2; i++) { const t = REDUCED ? 0.5 : (time * (0.25 + noise(x, y, i) * 0.2) + noise(x, y, i + 4)) % 1, a = x * T + 2 + noise(x, y, i + 8) * 10, b = y * T + 3 + noise(x, y, i + 9) * 9; g.globalAlpha = Math.sin(t * 3.14) * 0.8; if (M.lava) blob(g, c, a, b, 1 + t * 1.5, 0.6 + t); else P5(g, c, a + t * 3, b, 4, 0.7); } g.globalAlpha = 1; if (M.lava && glow && (x + y) % 2) { g.globalAlpha = 0.16; g.drawImage(glow, x * T - 16, y * T - 16, 48, 48); g.globalAlpha = 1; } } else if (ground[idx(x, y)] === G.WATER) { g.drawImage(wf, x * T, y * T); if (y === 0 || ground[idx(x, y - 1)] !== G.WATER) R(g, "#2f6a94", x * T, y * T, T, 2); }
     else if (tall[idx(x, y)]) g.drawImage(tallTile, x * T, y * T);
   }
   drawTrain(g);
@@ -5209,7 +5374,7 @@ function render(time) {
 
 /* ---------- 13. MENU ---------- */
 let menuFrom = "world";
-const TITLES = { friend: "Profilo", main: "Menu", settings: "Impostazioni", skills: "Abilità", recap: "La storia fin qui", friends: "Invita amici", phrases: "Le mie frasi", audio: "Musica ed effetti", chat: "Chat", bag: "Zaino", shop: "Negozio", chest: "Cesta", train: "Treno: dove vai?", quests: "Missioni", gear: "Zaino", smith: "Armi e armature", forge: "Banco da lavoro", gate: "Ingresso", jobs: "Bacheca dei lavoretti", bj: "Blackjack", agency: "Agenzia immobiliare", home: "Casa mia", bell: "Campanello", door: "Alla porta", petshop: "Negozio di animali", pets: "Zaino", trades: "Scambi", offer: "Nuovo scambio", map: "Mappa della provincia", export: "Esporta codice", import: "Importa codice", reset: "Nuova partita" };
+const TITLES = { rank: "Classifica della torre", friend: "Profilo", main: "Menu", settings: "Impostazioni", skills: "Abilità", recap: "La storia fin qui", friends: "Invita amici", phrases: "Le mie frasi", audio: "Musica ed effetti", chat: "Chat", bag: "Zaino", shop: "Negozio", chest: "Cesta", train: "Treno: dove vai?", quests: "Missioni", gear: "Zaino", smith: "Armi e armature", forge: "Banco da lavoro", gate: "Ingresso", jobs: "Bacheca dei lavoretti", bj: "Blackjack", agency: "Agenzia immobiliare", home: "Casa mia", bell: "Campanello", door: "Alla porta", petshop: "Negozio di animali", pets: "Zaino", trades: "Scambi", offer: "Nuovo scambio", map: "Mappa della provincia", export: "Esporta codice", import: "Importa codice", reset: "Nuova partita" };
 function setMsg(text, ok) { $("msg").textContent = text; $("msg").className = ok ? "ok" : "err"; }
 const NO_STORAGE = "Questo browser non permette di salvare. Usa \"Esporta codice\" per non perdere la partita.";
 function showView(v) {
@@ -5312,13 +5477,15 @@ function drawProfile(p, s) {
   for (const [d, x] of [["down", 8], ["left", 36], ["up", 64]]) { if (d === "up") drawWeapon(g, s.eq.w, x + 4, 20, d); g.drawImage(charSprite(look, d, 0, code), x, 6); if (d !== "up") drawWeapon(g, s.eq.w, x + 4, 20, d); }
   $("prInfo").textContent = isOnline(p) ? "Online - " + whereIs(p) : "Offline - " + (lastSeen(p) ? lastSeen(p) + " - " : "") + whereIs(p);
   const B = $("prBody"), box = el("div", "", "prnum"), num = (t, v) => { const d = el("div"); d.append(el("b", String(v)), el("span", t)); box.append(d); }, h2 = t => B.append(el("h3", t)), list = rows => { const u = el("ul", "", "rows"); u.append(...rows); B.append(u); }, it = n => n.toLocaleString("it-IT");
-  num("Livello", s.lv); num("Soldi", it(s.money) + " €"); num("Vita", hearts(maxHp())); num("Danno", Math.round(wDamage())); num("Difesa", String(defence()).replace(".", ",")); num("Nemici battuti", it(s.kills)); num("Boss battuti", DUNS.filter(D => s.flags["b_" + D.id]).length + " su " + DUNS.length); num("Morti", it(s.stats.deaths)); num("Case", Object.keys(HOMES).filter(h => (readHome(h) || {}).o === p.id).length); B.append(box);
+  num("Livello", s.lv); if (s.ms.l) num("Maestro", s.ms.l); if (s.flags.torre && s.dun.infinita) num("Torre: piano", s.dun.infinita); num("Soldi", it(s.money) + " €"); num("Vita", hearts(maxHp())); num("Danno", Math.round(wDamage())); num("Difesa", String(defence()).replace(".", ",")); num("Nemici battuti", it(s.kills)); num("Boss battuti", DUNS.filter(D => !D.inf && s.flags["b_" + D.id]).length + " su " + DUNS.filter(D => !D.inf).length); num("Morti", it(s.stats.deaths)); num("Case", Object.keys(HOMES).filter(h => (readHome(h) || {}).o === p.id).length); B.append(box);
   h2("Equipaggiamento"); const eq = Object.keys(SLOTS).filter(t => s.eq[t]).map(t => gearRow(s.eq[t], [])); if (eq.length) list(eq); else B.append(el("p", "Non ha niente addosso."));
   h2("Abilità"); const sk = Object.keys(SKILLS).filter(k => s.sk[k]); B.append(el("p", (s.el ? "Elemento: " + ELEM[s.el].n + ". " : "") + (sk.length ? Object.keys(BRANCH).filter(b => spent(b)).map(b => BRANCH[b][0] + " " + spent(b)).join(", ") + "." : "Nessuna abilità imparata.")));
   if (sk.length) list(sk.map(k => { const li = rowEl("", SKILLS[k].n + " " + s.sk[k] + "/3" + (s.slot.includes(k) ? " (tasto Speciale)" : ""), SKILLS[k].i, []); if (SKILLS[k].a) li.prepend(iconCan(k, BRANCH[SKILLS[k].b][1])); return li; }));
   h2("Animale"); const a = s.pets[s.pet]; if (a) list([petRow(a.k, a.n, `${PETS[a.k].name}, livello ${a.l}. ${SKILL_TEXT[PET_SKILL[a.k]]}.`, [])]); else B.append(el("p", s.pets.length ? "Nessuno con sé: a casa ne ha " + s.pets.length + "." : "Non ha ancora animali."));
   h2("Storia"); const q = STORY[s.story.i]; B.append(el("p", q ? `Capitolo ${q.c}: ${CHAPTERS[q.c]}.` : "L'ha finita tutta!"));
 }
+$("btnRank").addEventListener("click", () => openRank());
+$("rankBack").addEventListener("click", () => { rankRun++; mapPeople = true; viewDirect = true; showView("map"); });
 $("prBack").addEventListener("click", () => { profId = ""; mapPeople = true; viewDirect = true; showView("map"); });
 
 /* --- mappa del paese dall'alto, con le persone --- */
@@ -5386,6 +5553,7 @@ function refreshMap() {
   $("mapHint").textContent = mapPeople ? (town ? "" : "Tocca un nome o un paese per vedere dov'è.") : !town ? "Tocca un paese per vederlo da vicino. I quadratini sono i luoghi pericolosi: verde facile, giallo impegnativo, rosso quasi impossibile, grigio scuro ancora chiuso." + (petSkill("fiuto") ? (fiutoGoal() ? ` ${activePet().n} sente la strada: ${fiutoGoal().n}, ${MAPS[storyTown()].name}. È il cerchio arancione.` : ` ${activePet().n} non sente niente: guarda le Missioni.`) : "") : (town === state.map ? "I puntini gialli sono i personaggi del gioco." : "") + (townGoal(town) ? " La freccia arancione è la strada che sente il tuo animale." : "");
   $("mapSwap").textContent = town ? mapPeople ? "Torna a tutti" : "Torna alla provincia" : "Dove sono io: " + MAPS[state.map].name;
   $("mapBack").textContent = viewDirect ? "Chiudi" : "Indietro";
+  $("btnRank").hidden = !mapPeople || !!town || !inWorld();
   $("mapCount").hidden = $("mapList").hidden = !mapPeople && !town;
   if (!mapPeople) {                                                 // elenco dei negozi del paese
     if (!town) return; const l = POIS.filter(p => p.town === town), key = JSON.stringify([town, l.map(p => foundPoi(p.id))]); $("mapCount").textContent = l.length ? "Negozi importanti" : ""; $("mapCount").hidden = !l.length; if (key === mapKey) return; mapKey = key;
@@ -5771,7 +5939,11 @@ let skTab = "f", slept = false, elAsk = "";
 function openView(v, prep2) { if (mode !== "world") return; if (prep2) prep2(); viewDirect = true; openMenu(v); }
 function drawSkills() {
   const free = freePoints(); $("skInfo").textContent = skTab === "el" ? "" : `Punti da spendere: ${free}. Ne arriva uno a ogni livello, e non bastano per tutto: scegli. Con 1 e 2 metti un'abilità sul tasto Speciale: la 1 parte con un tocco, la 2 tenendolo premuto.`;
-  tabRow("skTabs", [...Object.keys(BRANCH).map(b => [b, BRANCH[b][0] + (spent(b) ? " " + spent(b) : "")]), ["el", "Elemento"]], skTab, t => { skTab = t; elAsk = ""; setMsg("", true); drawSkills(); });
+  tabRow("skTabs", [...Object.keys(BRANCH).map(b => [b, BRANCH[b][0] + (spent(b) ? " " + spent(b) : "")]), ["el", "Elemento"], ...(state.lv >= LV_MAX ? [["ms", "Maestro" + (msFree() ? " " + msFree() : "")]] : [])], skTab, t => { skTab = t; elAsk = ""; setMsg("", true); drawSkills(); });
+  if (skTab === "ms") {
+    $("skInfo").textContent = `Maestro di livello ${state.ms.l}. Punti da spendere: ${msFree()}. Esperienza ${state.ms.x} su ${msNeed(state.ms.l)}. Dopo il 30 si continua a salire, senza fine.`; $("btnRespec").hidden = true;
+    fillList("skList", Object.keys(MAESTRO).map(k => { const m = MAESTRO[k], v = state.ms.p[k] || 0; return rowEl("", m.n + " " + v, m.i + " per punto." + (m.max < 99 ? ` Massimo ${m.max}.` : ""), [["+1", () => { if (msFree() < 1 || v >= m.max) return; state.ms.p[k] = v + 1; sfx("trade"); saveGame(); drawSkills(); }, msFree() < 1 || v >= m.max]]); }), ""); return;
+  }
   if (skTab === "el") { drawElement(); $("btnRespec").hidden = true; return; }
   fillList("skList", Object.keys(SKILLS).filter(k => SKILLS[k].b === skTab).map(k => {
     const S = SKILLS[k], n = rk(k), open = spent(S.b) >= S.need, btn = [];
