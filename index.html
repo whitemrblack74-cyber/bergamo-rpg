@@ -2195,16 +2195,16 @@ function drawLight(g, camX, camY, time) {
   g.imageSmoothingEnabled = true; g.drawImage(lightTint, camX, camY, VW, VH); g.imageSmoothingEnabled = false;
 }
 function drawNight(g, camX, camY) {
-  const dun = currentMap.def.dun, a = dun ? 0.62 : currentMap.def.indoor ? 0 : darkness();
+  const dun = currentMap.def.dun, dark = dun && ruleNow() === "buio", a = dark ? 1 : dun ? 0.62 : currentMap.def.indoor ? 0 : darkness();
   if (a <= 0) return;
   const mix = (d, n) => Math.round(255 + (n - 255) * a);
-  g.globalCompositeOperation = "multiply"; R(g, `rgb(${mix(0, 62)},${mix(0, 78)},${mix(0, 142)})`, camX, camY, VW, VH);
+  g.globalCompositeOperation = "multiply"; R(g, dark ? "rgb(50,46,84)" : `rgb(${mix(0, 62)},${mix(0, 78)},${mix(0, 142)})`, camX, camY, VW, VH);
   if (!glow) { let q; [glow, q] = makeCanvas(96, 96); const r = q.createRadialGradient(48, 48, 2, 48, 48, 48); r.addColorStop(0, "rgba(255,214,130,0.75)"); r.addColorStop(0.45, "rgba(255,190,90,0.26)"); r.addColorStop(1, "rgba(255,170,60,0)"); q.fillStyle = r; q.fillRect(0, 0, 96, 96); }
   g.globalCompositeOperation = "lighter"; g.globalAlpha = a;
   for (const o of objects) if (o.sprite === SPR.lamp && o.px > camX - 60 && o.px < camX + VW + 60 && o.py > camY - 60 && o.py < camY + VH + 60) g.drawImage(glow, o.px - 42, o.py - 42);
   for (const o of objects) if (o.light && o.sprite) g.drawImage(glow, o.px + o.sprite.width / 2 - 48, o.py - 40);
   if (dun) for (const o of shots) g.drawImage(glow, o.x - 20, o.y - 20, 40, 40);
-  const s = state.inv.torcia ? 190 : dun ? 130 : 64; g.globalAlpha = a * (state.inv.torcia ? 0.8 : 0.45); g.drawImage(glow, snap(player.px) + 8 - s / 2, snap(player.py) + 4 - s / 2, s, s);
+  const s = state.inv.torcia ? 190 : dark ? 150 : dun ? 130 : 64; g.globalAlpha = a * (state.inv.torcia ? 0.8 : dark ? 0.7 : 0.45); g.drawImage(glow, snap(player.px) + 8 - s / 2, snap(player.py) + 4 - s / 2, s, s);
   g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
 }
 const HEART = ["0110110", "1111111", "1111111", "0111110", "0011100", "0001000"];
@@ -4338,7 +4338,17 @@ function floatText(s, x, y, c) { floats.push({ s: String(s), x, y, c, t: 0 }); i
 const foeHp = l => 9 + l * 7 + l * l * 0.5, foeAt = l => 2.3 + (l - 1) * 0.38;
 const ELITE = [null, ["veloce", "#8fe0c0"], ["corazzato", "#aab4c2"], ["vampiro", "#e2476a"], ["infuocato", "#ff7a3a"], ["gelido", "#6cc6f0"]];
 const BODY = 1.9;                                                     // larghezza dei capi disegnati in grande
-function makeFoe(k, L, x, y, B, el = 0, mul = 1) {
+/* --- Torre infinita, dal piano 11: ogni piano ha una regola sua, uguale per tutto il gruppo --- */
+const REGOLE = [
+  { k: "buio", n: "Buio pesto", i: "Si vede solo a due passi. Segui le luci." }, { k: "bombe", n: "Nemici esplosivi", i: "Quando cadono scoppiano: allontanati." }, { k: "sciame", n: "Sciame", i: "Tanti, piccoli e fragili. Non farti circondare." },
+  { k: "tempesta", n: "Tempesta", i: "I fulmini ti cercano: non stare fermo." }, { k: "giganti", n: "Giganti", i: "Pochi, enormi e durissimi." }, { k: "oro", n: "Piano d'oro", i: "Soldi doppi. Goditelo." }, { k: "corsa", n: "Tutti di corsa", i: "I nemici sono molto più veloci." }, { k: "elite", n: "Raduno di élite", i: "Un nemico su tre è speciale." }
+];
+const floorRule = (D, f) => D && D.inf && f > 10 && f % 5 ? REGOLE[(f - 11 - Math.floor((f - 11) / 5)) % REGOLE.length] : null, ruleNow = () => { const d = currentMap && currentMap.def.dun, q = d && floorRule(dunOf(d.id), d.f); return q ? q.k : ""; };
+const twinOf = (D, f) => D.inf && f >= 20 && f % 10 === 0 && f < D.fl ? SFIDE[(f / 5 + 3) % SFIDE.length] : null;
+let stormT = 2;
+function storm(dt) { if (ruleNow() !== "tempesta" || !amHost() || !foes.length || (stormT -= dt) > 0) return; stormT = 2.4; const d = currentMap.def.dun, L = floorLv(dunOf(d.id), d.f); for (const p of targets()) if (!p.pet) emit("Z", p.px + 8, p.py + 8, 20, 0.95, foeAt(L) * 0.9, "fulmine", L); }
+function makeFoe(k, L, x, y, B, el = 0, mul = 1) { const f = bareFoe(k, L, x, y, B, el, mul), q = B ? "" : ruleNow(), x2 = (h, a, v, z) => { f.hp *= h; f.max *= h; f.at *= a; f.v *= v; f.s *= z; }; if (q === "sciame") x2(0.5, 0.75, 1.1, 0.8); if (q === "giganti") x2(2.4, 1.35, 0.85, 1.55); if (q === "corsa") x2(0.9, 1, 1.5, 1); return f; }
+function bareFoe(k, L, x, y, B, el = 0, mul = 1) {
   const F = B && B.big ? { n: B.n, v: B.v, hp: B.hp, at: B.at, big: 1, fly: B.fly, wk: B.wk, rs: B.rs } : B && !FOES[B.k] ? { n: B.n, v: 42, hp: 1, at: 1.2, b: B.k ? 1 : 0, h: B.look ? 1 : 0, w: B.w } : FOES[k], hp = foeHp(L) * F.hp * (B ? (B.look === "matto" ? 8 : 5.2) + L * 0.14 : 1) * (0.92 + Math.random() * 0.16) * (B && B.m || 1) * (el ? 2.6 : 1) * (el === 2 ? 1.35 : 1) * mul;
   return { id: nextFid++, k: B && (B.big || B.look) || k, src: k, F, L, B, el, px: x * T, py: y * T, hx: x * T, hy: y * T, hp, max: hp, at: foeAt(L) * F.at * (B ? 1.25 : 1) * (B && B.m ? 0.8 : 1) * (el ? 1.3 : 1), v: F.v * (B ? 1.15 : 1 + Math.random() * 0.2) * (el === 1 ? 1.45 : 1), dir: "down", st: "idle", t: Math.random() * 2, vx: 0, vy: 0, hurt: 0, walk: 0, cd: 1 + Math.random(), s: B ? B.s : el ? 1.35 : 1, n: 0, stun: 0, slow: 0, fear: 0, burn: 0, bt: 0, bd: 0 };
 }
@@ -4357,7 +4367,7 @@ function backFloor(d, n) {
 function clearFight() { keepFloor(); collectDrops(); if (room.last && room.host === myId() && inWorld() && room.map !== state.map && ![...net.peers.values()].some(p => p.map === room.map && isOnline(p))) api(state.me.world, roomPath(), "DELETE").catch(() => {}); foes = []; shots = []; rings = []; zones = []; traps = []; bolts = []; bossFoe = null; floorFoes = 0; tut = null; }
 function spawnFoes() {
   clearFight(); const d = currentMap.def.dun; room = newRoom(); if (!d || d.id !== state.clear) state.clear = ""; if ((d ? d.id : "") !== giro.id) giro = { id: d ? d.id : "", fl: {} }; if (!d) { tutorialFoe(); return; }
-  const D = dunOf(d.id); state.dun[d.id] = Math.max(state.dun[d.id] || 1, d.f); dirty = true;
+  const D = dunOf(d.id); { const q = floorRule(D, d.f); if (q) say(q.n + ". " + q.i); else if (twinOf(D, d.f)) say("Due capi insieme. Buona fortuna."); } state.dun[d.id] = Math.max(state.dun[d.id] || 1, d.f); dirty = true;
   if (mates().length) { room.wait = 0.01; return; }                 // c'è già qualcuno: aspetto i suoi nemici
   fillFloor();
 }
@@ -4368,9 +4378,10 @@ function fillFloor() {
   if (state.clear === d.id) return;                                 // capo già battuto in questo giro: piani vuoti finché non esci
   const pick = () => { const c = D.foes.filter(k => FOES[k].mag), p = D.foes.filter(k => !FOES[k].mag); return c.length && Math.random() < 0.26 ? c[Math.floor(Math.random() * c.length)] : p[Math.floor(Math.random() * p.length)]; };
   const spots = L.foes.concat(L.foes.filter((_, i) => i % 10 < n - 1).map(([x, y]) => [x, y]));
-  spots.forEach(([x, y], i) => { if (solid[idx(x, y)] || Math.abs(x - state.x) + Math.abs(y - state.y) <= 6) return; const e = el < 2 && (d.f > 1 || D.lv > 1) && Math.random() < 0.07 ? 1 + Math.floor(Math.random() * 5) : 0; if (e) el++; const f = makeFoe(pick(), Math.max(1, Math.round((lv + Math.random() * 0.8 - 0.3) * 10) / 10), x, y, null, e, mul); f.at *= up; foes.push(f); });
+  const rule = ruleNow(); if (rule === "sciame") spots.push(...L.foes.map(([x, y]) => [x + 1, y]).filter(([x, y]) => inMap(x, y) && !solid[idx(x, y)]).slice(0, 14)); if (rule === "giganti") spots.splice(0, spots.length, ...spots.filter((_, i) => i % 2));
+  spots.forEach(([x, y], i) => { if (solid[idx(x, y)] || Math.abs(x - state.x) + Math.abs(y - state.y) <= 6) return; const e = el < (rule === "elite" ? 8 : 2) && (d.f > 1 || D.lv > 1) && Math.random() < (rule === "elite" ? 0.35 : 0.07) ? 1 + Math.floor(Math.random() * 5) : 0; if (e) el++; const f = makeFoe(pick(), Math.max(1, Math.round((lv + Math.random() * 0.8 - 0.3) * 10) / 10), x, y, null, e, mul); f.at *= up; foes.push(f); });
   floorFoes = foes.length;
-  const M = midOf(D, d.f); const ms = M && L.next && midSpot(L); if (ms && Math.abs(ms[0] - state.x) + Math.abs(ms[1] - state.y) > 6) { const [x, y] = ms, f = makeFoe("", D.inf ? lv + 1 : recLv(D) + 1, x, y, M, 0, mul); f.at *= up; bossFoe = f; foes.push(f); }
+  const M = midOf(D, d.f); const ms = M && L.next && midSpot(L); if (ms && Math.abs(ms[0] - state.x) + Math.abs(ms[1] - state.y) > 6) { const [x, y] = ms, f = makeFoe("", D.inf ? lv + 1 : recLv(D) + 1, x, y, M, 0, mul); f.at *= up; bossFoe = f; foes.push(f); const M2 = twinOf(D, d.f); if (M2) { f.px -= 40; f.hx = f.px; f.hp *= 0.65; f.max *= 0.65; const b = makeFoe("", lv + 1, x, y, M2, 0, mul * 0.65); b.px += 40; b.hx = b.px; b.at *= up; b.tw = 1; foes.push(b); } }
   if (L.boss) { const f = makeFoe(D.boss.k, D.lv === 1 ? 3 : D.inf ? lv + 3 : recLv(D) + 2, L.boss[0], L.boss[1], D.boss, 0, mul); f.at *= up; bossFoe = f; foes.push(f); bossHello(D); }
 }
 function midSpot(L) { let b = null; for (const [x, y] of L.cells) { if (solid[idx(x, y)] || warps.has(idx(x, y))) continue; const d = Math.abs(x - L.next[0]) + Math.abs(y - L.next[1] - 3); if (!b || d < b[2]) b = [x, y, d]; } return b; }
@@ -4486,11 +4497,11 @@ function hurtMe(n, x, y, L = 1, chill) {
 function killFoe(f) {
   foes = foes.filter(o => o !== f); if (amHost()) room.dead.push(f.id); f.hp = 0;
   for (let i = 0; i < 10; i++) rings.push({ p: 1, x: f.px + 8, y: f.py + 6, vx: (Math.random() - 0.5) * 90, vy: (Math.random() - 0.7) * 90, t: 0.45, c: ["#e9ecf8", "#b9c2e0", "#8a93b8"][i % 3] });
-  if (f.el === 4 && amHost()) emit("Z", f.px + 8, f.py + 8, 30, 0.9, f.at, "fuoco", f.L);
+  if ((f.el === 4 || (!f.B && !f.minion && ruleNow() === "bombe")) && amHost()) emit("Z", f.px + 8, f.py + 8, 30, 0.9, f.at, "fuoco", f.L);
   const d = currentMap.def.dun, D = d && dunOf(d.id), late = Math.max(0.12, 1 - Math.max(0, state.lv - f.L - 6) * 0.2), xp = xpFoe(f.L) * (f.B ? f.B.mid ? 5 : 9 : f.el ? 4 : f.F.hp > 1.2 ? 1.3 : 1) * late;
   if (f.minion) return; gainXp(xp * (1 + bonus("x") / 100)); petXp(xp * 0.7 * (1 + 0.2 * rk("istinto"))); state.kills++; storyKill(d && d.id, f.k); bountyKill(d && d.id); questKill(d && d.id, f);
   if (f.el && state.rito >= 0) { state.rito = Math.min(RITE_N, state.rito + 1); say(`Rito: ${state.rito} élite su ${RITE_N}`); } if (tut) { tut.done = true; return; } if (!D) return;
-  state.runk[D.id] = (state.runk[D.id] || 0) + 1; const r = seeded(floorSeed * 31 + f.id * 977), purse = 1 + bonus("g") / 100 + (petSkill("fortuna") ? 0.25 : 0);
+  state.runk[D.id] = (state.runk[D.id] || 0) + 1; const r = seeded(floorSeed * 31 + f.id * 977), purse = (1 + bonus("g") / 100 + (petSkill("fortuna") ? 0.25 : 0)) * (ruleNow() === "oro" ? 2 : 1);
   if (f.B && f.B.mid) { midDown(D, f, r, purse); return; } if (f.B) { bossDown(D, f, r, purse); return; }
   if (r() < 0.6 || f.el) { const e = Math.max(1, Math.round(runPay(recLv(D)) * 0.65 / dunTotal(D) / 0.6 * (f.el ? 3 : 1) * purse * (0.75 + r() * 0.5))); give("eur", e); floatText("+" + e + "€", f.px + 8, f.py - 2, "#ffe27a"); sfx("coin"); }
   if (r() < 0.12 || f.el) drops.push({ x: f.px + 8, y: f.py + 10, mat: D.mat, q: 1, t: 0 });
@@ -4512,6 +4523,7 @@ const TORRE = [
   "Dentro ci sono i ricordi di tutte le vostre battaglie. Per questo i capi che hai già battuto sono lì: vogliono la rivincita.",
   "Qualcuno deve tenerla a bada, o la nebbia torna giù nei paesi. Io sono vecchio. Tocca a chi ha già vinto una volta: a te.",
   "Funziona così: ogni piano è più duro del precedente. Ogni cinque c'è un capo. Se lo batti, la volta dopo riparti da lì.",
+  "Dall'undicesimo piano la nebbia si diverte: buio, fulmini, nemici che scoppiano. E dal ventesimo, ogni dieci, due capi insieme.",
   "I capi lasciano i Cuori di torre: al Banco da lavoro portano armi e armature oltre il +5, fino a +10.",
   "E dal livello 30 si continua a salire: diventi Maestro, e ogni livello ti dà un punto da spendere in Abilità.",
   "La cima? Non l'ha mai vista nessuno. Chi arriva più in alto è primo in classifica, nella pagina Online.",
@@ -4531,6 +4543,7 @@ async function openRank() {
   fillList("rankList", rows.map(([n, f, lv, m, me], i) => { const li = rowEl("", (i + 1) + ". " + n + (me ? " (tu)" : ""), (f ? "Piano " + f : "Non ci è ancora entrato") + `. Livello ${lv}` + (m ? `, Maestro ${m}` : "") + ".", []); if (f && !i) li.classList.add("q4"); return li; }), "");
 }
 function midDown(D, f, r, purse) {                                   // guardiano di metà strada: apre la scala
+  if (D.inf) { const o = foes.find(q => q.B); if (o) { bossFoe = o; foes = foes.filter(q => !q.minion); sfx("quest"); say(f.B.n + " è a terra. Ne manca uno!"); saveGame(); return; } }
   newsBoss(f);
   if (D.inf) { towerWin(D, f, r, purse); return; }
   const k = "m_" + D.id, first = !state.flags[k]; state.flags[k] = true; foes = foes.filter(o => !o.minion); sfx("quest"); flash = 0.6; zones = [];
@@ -4603,7 +4616,7 @@ function happen([type, ...a]) {
 }
 function simFight(dt) {
   flash = Math.max(0, flash - dt); player.safe = Math.max(0, (player.safe || 0) - dt); for (const a of floats) a.t += dt; floats = floats.filter(a => a.t < 0.9);
-  coopTick(dt); if (amHost()) { const list = targets(); for (const f of [...foes]) if (f.hp > 0 && foes.includes(f)) think(f, dt, list); } else mirror(dt);
+  storm(dt); coopTick(dt); if (amHost()) { const list = targets(); for (const f of [...foes]) if (f.hp > 0 && foes.includes(f)) think(f, dt, list); } else mirror(dt);
   for (const f of foes) { f.hurt = Math.max(0, f.hurt - dt); if (f.st === "dash") { const x = player.px - f.px, y = player.py - f.py, l = Math.hypot(x, y) || 1; if (l < 17 + ((f.F.big ? BODY : f.s) - 1) * 10) hurtMe(f.at * 1.2, x / l, y / l, f.L); } }
   for (const o of shots) { o.t -= dt; o.x += o.vx * dt; o.y += o.vy * dt; const i = Math.floor(o.x / T), j = Math.floor((o.y + 5) / T); if (!inMap(i, j) || (solid[idx(i, j)] && !actions.has(idx(i, j)))) o.t = Math.min(o.t, 0);
     if (o.mine) { const f = o.t > 0 && foes.find(q => Math.hypot(q.px + 8 - o.x, q.py + 5 - o.y) < 10 + ((q.F.big ? BODY : q.s) - 1) * 9); if (f || o.t <= 0) { o.t = 0; const l = Math.hypot(o.vx, o.vy); if (o.land) o.land(o.x, o.y); else if (o.boom) burst(o.x, o.y, o.boom, o.m, o.o, o.c); else if (f) strike(f, o.m, o.vx / l, o.vy / l, o.o); } }
@@ -4639,7 +4652,7 @@ const mates = () => inWorld() && currentMap.def.dun ? peersHere().filter(isOnlin
 const coopOn = () => mates().length > 0, amHost = () => !coopOn() ? !room.wait : room.host === myId() && !room.wait;
 const roomNode = () => (live.tree.rooms || {})[room.map], roomPath = p => "live/rooms/" + room.map + (p ? "/" + p : "");
 const FK = Object.keys(FOES), STS = ["idle", "chase", "aim", "rest", "dash"], NX = ["bite", "dash", "cast", "ring", "summon", "rest", "fire"];
-const packFoe = f => [f.id, f.B ? f.B.mid ? "M" : "B" : FK.indexOf(f.src), Math.round(f.L * 10), f.el, Math.round(f.px), Math.round(f.py), Math.max(1, Math.round(f.hp)), Math.round(f.max), STS.indexOf(f.st), NX.indexOf(f.next || "rest"), Math.round((f.vx || 0) * 10), Math.round((f.vy || 0) * 10), f.minion ? 1 : 0, Math.round(f.at * 10)].join(",");
+const packFoe = f => [f.id, f.B ? f.B.mid ? f.tw ? "N" : "M" : "B" : FK.indexOf(f.src), Math.round(f.L * 10), f.el, Math.round(f.px), Math.round(f.py), Math.max(1, Math.round(f.hp)), Math.round(f.max), STS.indexOf(f.st), NX.indexOf(f.next || "rest"), Math.round((f.vx || 0) * 10), Math.round((f.vy || 0) * 10), f.minion ? 1 : 0, Math.round(f.at * 10)].join(",");
 function coopTick(dt) {
   if (!currentMap.def.dun || !inWorld()) { if (room.wait) { room.wait = 0; fillFloor(); } return; }
   const m = mates(), n = m.length + 1, node = roomNode(), now = performance.now();
@@ -4673,8 +4686,8 @@ function readRoom(first) {
   const dead = String(v.k || "").split(",").filter(Boolean).map(Number); if (first || !room.seen) room.seen = new Set(dead);
   const d = currentMap.def.dun, D = dunOf(d.id), here = new Set();
   for (const s of v.f.split(";").filter(Boolean).slice(0, 60)) {
-    const a = s.split(","), n = a.map(Number), id = n[0]; if (a.length !== 14 || !Number.isInteger(id)) continue; const B = a[1] === "B" ? D.boss : a[1] === "M" ? midOf(D, d.f) : null, k = B ? B.k || "" : FK[n[1]]; if (!B && !FOES[k]) continue; here.add(id); let f = foes.find(o => o.id === id);
-    if (!f) { f = makeFoe(k, n[2] / 10, 0, 0, B, clamp(n[3] || 0, 0, 5)); f.id = id; f.px = n[4]; f.py = n[5]; f.minion = !!n[12]; foes.push(f); if (B) { bossFoe = f; if (!B.mid) bossHello(D); } f.hp = n[6]; }
+    const a = s.split(","), n = a.map(Number), id = n[0]; if (a.length !== 14 || !Number.isInteger(id)) continue; const B = a[1] === "B" ? D.boss : a[1] === "M" ? midOf(D, d.f) : a[1] === "N" ? twinOf(D, d.f) : null, k = B ? B.k || "" : FK[n[1]]; if (!B && !FOES[k]) continue; here.add(id); let f = foes.find(o => o.id === id);
+    if (!f) { f = makeFoe(k, n[2] / 10, 0, 0, B, clamp(n[3] || 0, 0, 5)); f.id = id; if (a[1] === "N") f.tw = 1; f.px = n[4]; f.py = n[5]; f.minion = !!n[12]; foes.push(f); if (B) { bossFoe = f; if (!B.mid) bossHello(D); } f.hp = n[6]; }
     f.tx = n[4]; f.ty = n[5]; f.max = n[7]; f.at = n[13] / 10; const mine = f.pend || 0, drop = f.snapHp - n[6]; if (drop > mine + 1 && f.snapHp) { floatText(Math.round(drop - mine), f.px + 8, f.py - 8 * f.s, "#cfd6e8"); f.hurt = 0.16; } if (drop > 0) f.pend = Math.max(0, mine - drop); f.snapHp = n[6]; f.hp = Math.max(1, n[6] - (f.pend || 0)); const st = STS[n[8]] || "chase"; if (st !== f.st) { f.st = st; f.t = 0.4; } f.next = NX[n[9]]; f.vx = n[10] / 10; f.vy = n[11] / 10;
   }
   for (const id of dead) if (!room.seen.has(id)) { room.seen.add(id); const f = foes.find(o => o.id === id); if (f) killFoe(f); } foes = foes.filter(f => here.has(f.id));
@@ -4755,7 +4768,7 @@ function drawOver(g, time) {
   drawFoeLabels(g);
   for (const f of floats) { const y = f.y - f.t * 16; g.globalAlpha = clamp((0.9 - f.t) * 4, 0, 1); const x = f.x - textWidth(f.s) / 2; drawText(g, f.s, x + 0.5, y + 0.5, INK); drawText(g, f.s, x - 0.5, y - 0.5, INK); drawText(g, f.s, x, y, f.c); g.globalAlpha = 1; }
 }
-function drawBossBar(g) { if (!bossFoe || !foes.includes(bossFoe) || bossFoe.st === "idle") return; const w = Math.min(130, UW - 20), x = Math.floor((UW - w) / 2), y = UH - 20, c = HARD[hardness(diffLv(bossFoe))][0], k = w * clamp(bossFoe.hp / bossFoe.max, 0, 1); R(g, INK, x - 2, y - 10, w + 4, 19); drawText(g, bossFoe.B.n + " " + Math.round(bossFoe.L), x + 2, y - 8, c); R(g, "#4a1a1a", x, y + 2, w, 5); R(g, "#ee4a3c", x, y + 2, k, 5); P5(g, "#ff9a8a", x, y + 2, k, 1); }
+function drawBossBar(g) { { const l = foes.filter(f => f.B); if (l.length > 1) bossFoe = l.sort((a, b) => Math.hypot(a.px - player.px, a.py - player.py) - Math.hypot(b.px - player.px, b.py - player.py))[0]; } if (!bossFoe || !foes.includes(bossFoe) || bossFoe.st === "idle") return; const w = Math.min(130, UW - 20), x = Math.floor((UW - w) / 2), y = UH - 20, c = HARD[hardness(diffLv(bossFoe))][0], k = w * clamp(bossFoe.hp / bossFoe.max, 0, 1); R(g, INK, x - 2, y - 10, w + 4, 19); drawText(g, bossFoe.B.n + " " + Math.round(bossFoe.L), x + 2, y - 8, c); R(g, "#4a1a1a", x, y + 2, w, 5); R(g, "#ee4a3c", x, y + 2, k, 5); P5(g, "#ff9a8a", x, y + 2, k, 1); }
 
 /* ---------- 9n. LA CASA CHE SERVE: COMFORT, RIPOSO, BANCO, ORTO ---------- */
 const RANKS = [0, 250, 900, 3000, 8000, 18000], RANK_NAMES = ["spoglia", "accogliente", "bella", "splendida", "da rivista", "leggendaria"];
@@ -4965,8 +4978,8 @@ function drawGate() {
   const k = [...new Set((D.foes.length ? D.foes : [D.boss.k]).map(q => FOES[q] ? FOES[q].wk : "").filter(Boolean))].map(e => ELEM[e].n.toLowerCase());
   $("gateInfo").textContent = `Livello consigliato: ${r}. Per te, adesso: ${h}. ` + (D.fl > 1 ? `Piani: ${D.fl}. ` : "") + (D.foes.length ? `Dentro: ${D.foes.map(q => FOES[q].n.toLowerCase()).join(", ")}. ` : "") + (k.length ? `Punti deboli: ${k.join(", ")}. ` : "") + (ins.length ? `Ci sono già: ${ins.map(p => p.name + (D.fl > 1 ? " (piano " + MAPS[p.map].dun.f + ")" : "")).join(", ")}. In ${ins.length + 1} i nemici sono più forti del ${ins.length * 10}% e hanno più vita. ` : "") + "Se muori perdi lo zaino, ma armi e armature restano tue." + (D.fl > 1 ? " Il premio del capo è pieno solo se ripulisci anche i piani." : "");
   const reach = Math.max(top, ...ins.map(p => Math.min(D.fl, MAPS[p.map].dun.f)));
-  if (D.inf) $("gateInfo").textContent = `Hai raggiunto il piano ${top}. Più sali e più i nemici sono forti. Ogni 5 piani c'è un capo: battilo e puoi ripartire da lì. ` + (ins.length ? `Ci sono già: ${ins.map(p => p.name + " (piano " + MAPS[p.map].dun.f + ")").join(", ")}. ` : "") + `Cuori di torre: ${state.ms.c}. Servono per migliorare i pezzi oltre il +5. Se muori perdi lo zaino, ma non i cuori.`;
-  fillList("gateList", Array.from({ length: reach }, (_, i) => i + 1).filter(f => !D.inf || f % 5 === 1 || ins.some(p => MAPS[p.map].dun.f === f)).reverse().sort((a, b) => D.inf ? b - a : a - b).map(f => { const q = hardness(f === D.fl ? (D.lv === 1 ? 4 : r + 4) : floorLv(D, f)), li = rowEl("", D.fl === 1 ? D.boss.n : f === D.fl ? "Ultimo piano: " + D.boss.n : "Piano " + f + (midOf(D, f) && state.flags["v_" + MIDS[D.id].big] ? ": " + MIDS[D.id].n : ""), HARD[q][1] + (ins.some(p => MAPS[p.map].dun.f === f) ? ". Qui c'è " + ins.filter(p => MAPS[p.map].dun.f === f).map(p => p.name).join(", ") : "") + (f === D.fl && state.flags["b_" + gateId] ? ". Già battuto, si può rifare." : ""), [["Entra", () => { if (full) { setMsg("Siete già in quattro: il massimo.", false); return; } closeMenu(); const s = dunLayout(gateId, f).start; travel({ map: dunMap(gateId, f), x: s[0], y: s[1], dir: "up" }); }]]); li.style.borderLeft = "6px solid " + { grey: "#9a96a8", green: "#2f8f4e", yellow: "#d9a21a", red: "#c4362a" }[q]; li.style.paddingLeft = "8px"; return li; }), "");
+  if (D.inf) $("gateInfo").textContent = `Hai raggiunto il piano ${top}. Più sali e più i nemici sono forti. Ogni 5 piani c'è un capo: battilo e puoi ripartire da lì. Dall'11 ogni piano ha una sorpresa. ` + (ins.length ? `Ci sono già: ${ins.map(p => p.name + " (piano " + MAPS[p.map].dun.f + ")").join(", ")}. ` : "") + `Cuori di torre: ${state.ms.c}. Servono per migliorare i pezzi oltre il +5. Se muori perdi lo zaino, ma non i cuori.`;
+  fillList("gateList", Array.from({ length: reach }, (_, i) => i + 1).filter(f => !D.inf || f % 5 === 1 || ins.some(p => MAPS[p.map].dun.f === f)).reverse().sort((a, b) => D.inf ? b - a : a - b).map(f => { const q = hardness(f === D.fl ? (D.lv === 1 ? 4 : r + 4) : floorLv(D, f)), li = rowEl("", D.fl === 1 ? D.boss.n : f === D.fl ? "Ultimo piano: " + D.boss.n : "Piano " + f + (midOf(D, f) && (D.inf || state.flags["v_" + midOf(D, f).big]) ? ": " + midOf(D, f).n : ""), HARD[q][1] + (floorRule(D, f) ? ". " + floorRule(D, f).n : "") + (ins.some(p => MAPS[p.map].dun.f === f) ? ". Qui c'è " + ins.filter(p => MAPS[p.map].dun.f === f).map(p => p.name).join(", ") : "") + (f === D.fl && state.flags["b_" + gateId] ? ". Già battuto, si può rifare." : ""), [["Entra", () => { if (full) { setMsg("Siete già in quattro: il massimo.", false); return; } closeMenu(); const s = dunLayout(gateId, f).start; travel({ map: dunMap(gateId, f), x: s[0], y: s[1], dir: "up" }); }]]); li.style.borderLeft = "6px solid " + { grey: "#9a96a8", green: "#2f8f4e", yellow: "#d9a21a", red: "#c4362a" }[q]; li.style.paddingLeft = "8px"; return li; }), "");
 }
 function registerDungeons() { for (const D of DUNS) for (let f = 1; f <= D.fl; f++) { if (D.inf) { MAPS[dunMap(D.id, f)] = { name: D.name + ", piano " + f, get w() { return dunLayout(D.id, f).w; }, get h() { return dunLayout(D.id, f).h; }, build: () => buildDungeon(D.id, f), indoor: true, town: placeOf(D.at[0]), dun: { id: D.id, f }, theme: towerTh(f), npcs: [] }; continue; } const L = dunLayout(D.id, f); MAPS[dunMap(D.id, f)] = { name: D.name + (D.fl > 1 ? " " + f + "/" + D.fl : ""), w: L.w, h: L.h, build: () => buildDungeon(D.id, f), indoor: true, town: placeOf(D.at[0]), dun: { id: D.id, f }, theme: D.th, npcs: [] }; } }
 
